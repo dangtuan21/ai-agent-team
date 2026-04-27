@@ -1,0 +1,181 @@
+/**
+ * sa-ai specific parser rules.
+ *
+ * Swap this file out to monitor a different system — log-parser.ts stays
+ * completely unchanged.
+ */
+
+import { ParserConfig } from "./log-parser"
+
+// Maps tool list from the "Starting agent" log line to an agent name.
+function agentFromTools(tools: string[]): string {
+  if (tools.includes("get_history"))          return "market_data"
+  if (tools.includes("get_financials"))       return "fundamental"
+  if (tools.includes("get_sentiment_score"))  return "sentiment"
+  if (tools.includes("calc_macd"))            return "technical"
+  return "risk"
+}
+
+// Maps a single tool name to its owning agent.
+const TOOL_TO_AGENT: Record<string, string> = {
+  get_quote:            "market_data",
+  get_history:          "market_data",
+  get_financials:       "fundamental",
+  get_news:             "sentiment",
+  get_sentiment_score:  "sentiment",
+  get_analyst_ratings:  "sentiment",
+  calc_rsi:             "technical",
+  calc_macd:            "technical",
+  calc_bollinger:       "technical",
+  calc_atr:             "risk",
+}
+
+function agentFromTool(tool: string): string {
+  return TOOL_TO_AGENT[tool] ?? "unknown"
+}
+
+export const saAiConfig: ParserConfig = {
+  rules: [
+    // ── Rule 1: Query received ──────────────────────────────────────────────
+    // e.g.  Query received: What price should I buy AAPL at?
+    {
+      id: "query_start",
+      pattern: /Query received:\s*(.+)/,
+      extract: [{ name: "query_text", group: 1 }],
+      actions: [
+        { type: "generate_id", into: "query_id" },
+        { type: "timer_start", name: "query" },
+        { type: "emit", eventType: "query_start", fields: ["query_id", "query_text", "ts"] },
+      ],
+    },
+
+    // ── Rule 2: Ticker identified ───────────────────────────────────────────
+    // e.g.  Ticker identified: AAPL
+    {
+      id: "ticker",
+      pattern: /Ticker identified:\s*([A-Z]+)/,
+      extract: [{ name: "symbol", group: 1 }],
+      actions: [
+        { type: "set", field: "symbol", value: "$symbol" },
+      ],
+    },
+
+    // ── Rule 3: Agent starts (opens a session) ──────────────────────────────
+    // e.g.  Starting agent | model=openai/gpt-4o-mini max_tokens=1024 tools=['calc_rsi', ...]
+    {
+      id: "agent_start",
+      pattern: /Starting agent \| model=(\S+)\s+(?:max_tokens=\d+\s+)?tools=\[([^\]]*)\]/,
+      extract: [
+        { name: "model",     group: 1 },
+        { name: "_toolsRaw", group: 2 },
+      ],
+      sessionKeyResolver(captured) {
+        const raw: string = captured["_toolsRaw"] ?? ""
+        const tools = raw.split(",").map((s) => s.trim().replace(/['"]/g, ""))
+        const agent = agentFromTools(tools)
+        captured["agent"] = agent
+        return agent
+      },
+      actions: [
+        { type: "session_open", key: "agent" },
+        { type: "set",          field: "status", value: "running" },
+        { type: "timer_start",  name: "agent" },
+        { type: "emit", eventType: "agent_update",
+          fields: ["query_id", "agent", "status", "model", "ts"] },
+      ],
+    },
+
+    // ── Rule 4: LLM iteration counter ──────────────────────────────────────
+    // e.g.  Iteration 2 — calling model
+    {
+      id: "iteration",
+      pattern: /Iteration (\d+) — calling model/,
+      extract: [{ name: "iterations", group: 1, type: "number" }],
+      actions: [
+        // Overwrite with the latest (highest) iteration number each time
+        { type: "set", field: "iterations", value: "$iterations" },
+      ],
+    },
+
+    // ── Rule 5: Token usage (added to agent_runner.py) ──────────────────────
+    // e.g.  Token usage | input=540 output=180
+    {
+      id: "tokens",
+      pattern: /Token usage \| input=(\d+) output=(\d+)/,
+      extract: [
+        { name: "input_tokens",  group: 1, type: "number" },
+        { name: "output_tokens", group: 2, type: "number" },
+      ],
+      actions: [
+        { type: "accumulate", field: "input_tokens",  into: "input_tokens" },
+        { type: "accumulate", field: "output_tokens", into: "output_tokens" },
+      ],
+    },
+
+    // ── Rule 6: Tool call starts ────────────────────────────────────────────
+    // e.g.  Tool call → calc_rsi({'ticker': 'AAPL'})
+    {
+      id: "tool_start",
+      pattern: /Tool call → (\w+)\(/,
+      extract: [{ name: "tool", group: 1 }],
+      sessionKeyResolver(captured) {
+        const agent = agentFromTool(captured["tool"])
+        captured["agent"] = agent
+        return agent
+      },
+      actions: [
+        { type: "activate_session" },            // re-focus activeSession on this agent
+        { type: "set",         field: "tool", value: "$tool" },
+        { type: "timer_start", name: "tool" },
+      ],
+    },
+
+    // ── Rule 7: Tool call ends ──────────────────────────────────────────────
+    // e.g.  Tool result ← calc_rsi: {rsi: 42}
+    {
+      id: "tool_end",
+      pattern: /Tool result ← (\w+):/,
+      extract: [{ name: "tool", group: 1 }],
+      sessionKeyResolver(captured) {
+        const agent = agentFromTool(captured["tool"])
+        captured["agent"] = agent
+        return agent
+      },
+      actions: [
+        { type: "set",       field: "success",     value: "true" },
+        { type: "timer_end", name: "tool",          into: "duration_ms" },
+        { type: "emit", eventType: "tool_call",
+          fields: ["query_id", "agent", "tool", "duration_ms", "success", "ts"] },
+      ],
+    },
+
+    // ── Rule 8: Agent done ──────────────────────────────────────────────────
+    // e.g.  Agent done — final answer produced
+    {
+      id: "agent_done",
+      pattern: /Agent done — final answer produced/,
+      actions: [
+        { type: "set",       field: "status",      value: "done" },
+        { type: "timer_end", name: "agent",         into: "duration_ms" },
+        { type: "emit", eventType: "agent_update",
+          fields: ["query_id", "agent", "status", "duration_ms", "iterations",
+                   "input_tokens", "output_tokens", "ts"] },
+        { type: "session_close", key: "agent" },
+      ],
+    },
+
+    // ── Rule 9: Query ends ──────────────────────────────────────────────────
+    // e.g.  Recommendation ready for AAPL
+    {
+      id: "query_end",
+      pattern: /Recommendation ready for ([A-Z]+)/,
+      extract: [{ name: "symbol", group: 1 }],
+      actions: [
+        { type: "set",       field: "status",      value: "ok" },
+        { type: "timer_end", name: "query",         into: "duration_ms" },
+        { type: "emit", eventType: "query_end",
+          fields: ["query_id", "symbol", "status", "duration_ms", "ts"] },
+      ],
+    },
+  ],
+}

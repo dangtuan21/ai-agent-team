@@ -4,6 +4,7 @@ import eventsRouter  from "./routes/events";
 import queriesRouter from "./routes/queries";
 import statsRouter   from "./routes/stats";
 import streamRouter  from "./routes/stream";
+import { startLogWatcher } from "./services/log-watcher";
 
 const PORT = parseInt(process.env.PORT ?? "3001", 10);
 
@@ -21,4 +22,11 @@ app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
 app.listen(PORT, () => {
   console.log(`APM backend running on http://localhost:${PORT}`);
+
+  const logPath = process.env.SA_AI_LOG;
+  if (logPath) {
+    startLogWatcher(logPath);
+  } else {
+    console.warn("[log-watcher] SA_AI_LOG not set — log tailing disabled");
+  }
 });
