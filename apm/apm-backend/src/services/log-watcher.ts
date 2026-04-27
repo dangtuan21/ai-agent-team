@@ -24,7 +24,17 @@ export function startLogWatcher(logPath: string): void {
   const state = createState()
 
   fs.watchFile(resolved, { interval: POLL_INTERVAL_MS, persistent: true }, (curr, prev) => {
-    if (curr.size <= prev.size) return   // file truncated or unchanged
+    if (curr.size === prev.size) return   // unchanged
+
+    // File was truncated (rotated or cleared) — reset state
+    if (curr.size < offset) {
+      console.log("[log-watcher] File truncated — resetting offset and parser state")
+      offset = 0
+      buffer = ""
+      Object.assign(state, createState())
+    }
+
+    if (curr.size === 0) return   // nothing to read yet
 
     const fd = fs.openSync(resolved, "r")
     const bytesToRead = curr.size - offset

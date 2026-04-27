@@ -19,8 +19,8 @@ export interface ExtractSpec {
 export type Action =
   | { type: "generate_id"; into: string }
   | { type: "set"; field: string; value: string }
-  | { type: "timer_start"; name: string }
-  | { type: "timer_end"; name: string; into: string }
+  | { type: "timer_start"; name: string; scope?: "global" }
+  | { type: "timer_end";   name: string; into: string; scope?: "global" }
   | { type: "session_open"; key: string }
   | { type: "session_close"; key: string }
   | { type: "activate_session" }     // point activeSession at the current sessionKey
@@ -103,17 +103,21 @@ export function processLine(
         }
 
         case "timer_start": {
-          const timerKey = sessionKey ? `${sessionKey}:${action.name}` : action.name
+          const timerKey = (action.scope === "global" || !sessionKey)
+            ? action.name
+            : `${sessionKey}:${action.name}`
           state.timers[timerKey] = now
           break
         }
 
         case "timer_end": {
-          const timerKey = sessionKey ? `${sessionKey}:${action.name}` : action.name
+          const timerKey = (action.scope === "global" || !sessionKey)
+            ? action.name
+            : `${sessionKey}:${action.name}`
           const started = state.timers[timerKey]
           const elapsed = started != null ? now - started : 0
           delete state.timers[timerKey]
-          if (sessionKey && state.sessions[sessionKey]) {
+          if (action.scope !== "global" && sessionKey && state.sessions[sessionKey]) {
             state.sessions[sessionKey][action.into] = elapsed
           } else {
             state.fields[action.into] = elapsed

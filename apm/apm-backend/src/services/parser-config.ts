@@ -7,50 +7,51 @@
 
 import { ParserConfig } from "./log-parser"
 
-// Maps tool list from the "Starting agent" log line to an agent name.
+// Maps tool list from "Starting agent" to an agent name.
 function agentFromTools(tools: string[]): string {
   if (tools.includes("get_history"))          return "market_data"
   if (tools.includes("get_financials"))       return "fundamental"
   if (tools.includes("get_sentiment_score"))  return "sentiment"
   if (tools.includes("calc_macd"))            return "technical"
+  if (tools.includes("calc_bollinger"))       return "technical"
   return "risk"
 }
 
 // Maps a single tool name to its owning agent.
 const TOOL_TO_AGENT: Record<string, string> = {
-  get_quote:            "market_data",
-  get_history:          "market_data",
-  get_financials:       "fundamental",
-  get_news:             "sentiment",
-  get_sentiment_score:  "sentiment",
-  get_analyst_ratings:  "sentiment",
-  calc_rsi:             "technical",
-  calc_macd:            "technical",
-  calc_bollinger:       "technical",
-  calc_atr:             "risk",
+  get_quote:               "market_data",
+  get_history:             "market_data",
+  get_financials:          "fundamental",
+  get_news:                "sentiment",
+  get_sentiment_score:     "sentiment",
+  get_analyst_ratings:     "sentiment",
+  calc_rsi:                "technical",
+  calc_macd:               "technical",
+  calc_bollinger:          "technical",
+  calc_support_resistance: "technical",
+  calc_moving_averages:    "technical",
+  calc_atr:                "risk",
 }
 
-function agentFromTool(tool: string): string {
-  return TOOL_TO_AGENT[tool] ?? "unknown"
+function agentFromTool(tool: string): string | undefined {
+  return TOOL_TO_AGENT[tool]   // undefined = unrecognised, fall back to activeSession
 }
 
 export const saAiConfig: ParserConfig = {
   rules: [
     // ── Rule 1: Query received ──────────────────────────────────────────────
-    // e.g.  Query received: What price should I buy AAPL at?
     {
       id: "query_start",
       pattern: /Query received:\s*(.+)/,
       extract: [{ name: "query_text", group: 1 }],
       actions: [
         { type: "generate_id", into: "query_id" },
-        { type: "timer_start", name: "query" },
+        { type: "timer_start", name: "query", scope: "global" },
         { type: "emit", eventType: "query_start", fields: ["query_id", "query_text", "ts"] },
       ],
     },
 
     // ── Rule 2: Ticker identified ───────────────────────────────────────────
-    // e.g.  Ticker identified: AAPL
     {
       id: "ticker",
       pattern: /Ticker identified:\s*([A-Z]+)/,
@@ -61,7 +62,6 @@ export const saAiConfig: ParserConfig = {
     },
 
     // ── Rule 3: Agent starts (opens a session) ──────────────────────────────
-    // e.g.  Starting agent | model=openai/gpt-4o-mini max_tokens=1024 tools=['calc_rsi', ...]
     {
       id: "agent_start",
       pattern: /Starting agent \| model=(\S+)\s+(?:max_tokens=\d+\s+)?tools=\[([^\]]*)\]/,
@@ -86,19 +86,16 @@ export const saAiConfig: ParserConfig = {
     },
 
     // ── Rule 4: LLM iteration counter ──────────────────────────────────────
-    // e.g.  Iteration 2 — calling model
     {
       id: "iteration",
       pattern: /Iteration (\d+) — calling model/,
       extract: [{ name: "iterations", group: 1, type: "number" }],
       actions: [
-        // Overwrite with the latest (highest) iteration number each time
         { type: "set", field: "iterations", value: "$iterations" },
       ],
     },
 
-    // ── Rule 5: Token usage (added to agent_runner.py) ──────────────────────
-    // e.g.  Token usage | input=540 output=180
+    // ── Rule 5: Token usage ─────────────────────────────────────────────────
     {
       id: "tokens",
       pattern: /Token usage \| input=(\d+) output=(\d+)/,
@@ -113,49 +110,55 @@ export const saAiConfig: ParserConfig = {
     },
 
     // ── Rule 6: Tool call starts ────────────────────────────────────────────
-    // e.g.  Tool call → calc_rsi({'ticker': 'AAPL'})
     {
       id: "tool_start",
       pattern: /Tool call → (\w+)\(/,
       extract: [{ name: "tool", group: 1 }],
       sessionKeyResolver(captured) {
         const agent = agentFromTool(captured["tool"])
-        captured["agent"] = agent
-        return agent
+        if (agent) captured["agent"] = agent
+        return agent as string   // undefined falls back to activeSession in engine
       },
       actions: [
-        { type: "activate_session" },            // re-focus activeSession on this agent
+        { type: "activate_session" },
         { type: "set",         field: "tool", value: "$tool" },
         { type: "timer_start", name: "tool" },
       ],
     },
 
     // ── Rule 7: Tool call ends ──────────────────────────────────────────────
-    // e.g.  Tool result ← calc_rsi: {rsi: 42}
     {
       id: "tool_end",
       pattern: /Tool result ← (\w+):/,
       extract: [{ name: "tool", group: 1 }],
       sessionKeyResolver(captured) {
         const agent = agentFromTool(captured["tool"])
-        captured["agent"] = agent
-        return agent
+        if (agent) captured["agent"] = agent
+        return agent as string
       },
       actions: [
-        { type: "set",       field: "success",     value: "true" },
-        { type: "timer_end", name: "tool",          into: "duration_ms" },
+        { type: "set",       field: "success",  value: "true" },
+        { type: "timer_end", name: "tool",       into: "duration_ms" },
         { type: "emit", eventType: "tool_call",
           fields: ["query_id", "agent", "tool", "duration_ms", "success", "ts"] },
       ],
     },
 
     // ── Rule 8: Agent done ──────────────────────────────────────────────────
-    // e.g.  Agent done — final answer produced
+    // Tools list in the log line lets us identify the agent unambiguously.
     {
       id: "agent_done",
-      pattern: /Agent done — final answer produced/,
+      pattern: /Agent done \| tools=\[([^\]]*)\]/,
+      extract: [{ name: "_toolsRaw", group: 1 }],
+      sessionKeyResolver(captured) {
+        const raw: string = captured["_toolsRaw"] ?? ""
+        const tools = raw.split(",").map((s) => s.trim().replace(/['"]/g, ""))
+        const agent = agentFromTools(tools)
+        captured["agent"] = agent
+        return agent
+      },
       actions: [
-        { type: "set",       field: "status",      value: "done" },
+        { type: "set",       field: "status",     value: "done" },
         { type: "timer_end", name: "agent",         into: "duration_ms" },
         { type: "emit", eventType: "agent_update",
           fields: ["query_id", "agent", "status", "duration_ms", "iterations",
@@ -165,14 +168,13 @@ export const saAiConfig: ParserConfig = {
     },
 
     // ── Rule 9: Query ends ──────────────────────────────────────────────────
-    // e.g.  Recommendation ready for AAPL
     {
       id: "query_end",
       pattern: /Recommendation ready for ([A-Z]+)/,
       extract: [{ name: "symbol", group: 1 }],
       actions: [
-        { type: "set",       field: "status",      value: "ok" },
-        { type: "timer_end", name: "query",         into: "duration_ms" },
+        { type: "set",       field: "status",     value: "ok" },
+        { type: "timer_end", name: "query",        into: "duration_ms", scope: "global" },
         { type: "emit", eventType: "query_end",
           fields: ["query_id", "symbol", "status", "duration_ms", "ts"] },
       ],

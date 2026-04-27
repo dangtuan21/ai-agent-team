@@ -45,8 +45,11 @@ function handleQueryStart(db: Database, e: QueryStartEvent): void {
 
 function handleQueryEnd(db: Database, e: QueryEndEvent): void {
   db.prepare(`
-    UPDATE queries SET status = ?, ended_at = ?, duration_ms = ? WHERE id = ?
-  `).run(e.status, e.ts, e.duration_ms, e.query_id);
+    UPDATE queries
+    SET status = ?, ended_at = ?, duration_ms = ?,
+        symbol = COALESCE(symbol, ?)
+    WHERE id = ?
+  `).run(e.status, e.ts, e.duration_ms, (e as unknown as Record<string, unknown>)["symbol"] ?? null, e.query_id);
 }
 
 function handleAgentUpdate(db: Database, e: AgentUpdateEvent): void {
