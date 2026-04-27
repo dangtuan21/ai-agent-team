@@ -5,10 +5,10 @@ const EXPECTED_MAX_MS = 15_000
 
 function statusColor(status: LiveAgent["status"]) {
   switch (status) {
-    case "running": return "text-yellow-400"
-    case "done":    return "text-emerald-400"
-    case "error":   return "text-red-400"
-    case "timeout": return "text-orange-400"
+    case "running": return "text-yellow-500 dark:text-yellow-400"
+    case "done":    return "text-emerald-500 dark:text-emerald-400"
+    case "error":   return "text-red-500 dark:text-red-400"
+    case "timeout": return "text-orange-500 dark:text-orange-400"
   }
 }
 
@@ -23,9 +23,10 @@ function barColor(status: LiveAgent["status"]) {
 
 interface Props {
   agent: LiveAgent
+  compact?: boolean
 }
 
-export default function AgentRow({ agent }: Props) {
+export default function AgentRow({ agent, compact = false }: Props) {
   const [elapsed, setElapsed] = useState(0)
   const rafRef = useRef<number>(0)
 
@@ -34,7 +35,6 @@ export default function AgentRow({ agent }: Props) {
       setElapsed(agent.duration ?? 0)
       return
     }
-
     const tick = () => {
       setElapsed(Date.now() - agent.startedAt)
       rafRef.current = requestAnimationFrame(tick)
@@ -43,35 +43,44 @@ export default function AgentRow({ agent }: Props) {
     return () => cancelAnimationFrame(rafRef.current)
   }, [agent.status, agent.startedAt, agent.duration])
 
-  const ms = agent.status === "running" ? elapsed : (agent.duration ?? elapsed)
-  const pct = agent.status === "done"
-    ? 100
-    : Math.min((ms / EXPECTED_MAX_MS) * 100, 90)
+  const ms  = agent.status === "running" ? elapsed : (agent.duration ?? elapsed)
+  const pct = agent.status === "done" ? 100 : Math.min((ms / EXPECTED_MAX_MS) * 100, 90)
+
+  if (compact) {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="w-20 text-gray-400 dark:text-gray-500 text-xs truncate shrink-0">{agent.name}</span>
+        <div className="flex-1 h-1 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${barColor(agent.status)} ${agent.status === "running" ? "bar-running" : ""}`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+    )
+  }
 
   const secStr = `${(ms / 1000).toFixed(1)}s`
 
   return (
     <div className="flex items-center gap-3 py-1.5">
-      {/* Agent name */}
-      <span className="w-28 text-gray-300 truncate shrink-0">{agent.name}</span>
+      <span className="w-28 text-gray-600 dark:text-gray-300 truncate shrink-0">{agent.name}</span>
 
-      {/* Progress bar */}
-      <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+      <div className="flex-1 h-1.5 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-300 ${barColor(agent.status)} ${agent.status === "running" ? "bar-running" : ""}`}
           style={{ width: `${pct}%` }}
         />
       </div>
 
-      {/* Status + time */}
-      <div className={`w-28 text-right shrink-0 ${statusColor(agent.status)}`}>
+      <div className={`w-32 text-right shrink-0 text-xs ${statusColor(agent.status)}`}>
         {agent.status === "running" ? (
-          <span>
-            {agent.currentTool
-              ? <span className="text-gray-500">{agent.currentTool}… </span>
-              : null}
+          <>
+            {agent.currentTool && (
+              <span className="text-gray-400 dark:text-gray-500">{agent.currentTool}… </span>
+            )}
             {secStr}
-          </span>
+          </>
         ) : (
           <span>{agent.status === "done" ? `✓ ${secStr}` : `✗ ${agent.status}`}</span>
         )}
