@@ -1,14 +1,10 @@
 import { useState } from "react"
-import type { Analysis } from "../types"
+import type { Analysis, Candle } from "../types"
+import CandlestickChart from "./CandlestickChart"
 
 type Tab = "technical" | "fundamental" | "news"
 
 // ── Parsers ───────────────────────────────────────────────────────────────────
-
-function parseVerdict(rec: string) {
-  const m = rec.match(/\*?\*?Verdict:?\*?\*?\s*([^\n]+)/i)
-  return m ? m[1].replace(/\*/g, "").trim() : "—"
-}
 
 function parseSentiment(rec: string) {
   if (/bullish/i.test(rec)) return { label: "Bullish", color: "text-green-600 dark:text-green-400" }
@@ -22,15 +18,11 @@ function parseRisk(rec: string) {
   return { label: "Moderate", color: "text-yellow-500 dark:text-yellow-400" }
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
-
-function Placeholder({ label }: { label: string }) {
-  return (
-    <p className="text-xs text-gray-400 dark:text-gray-600 text-center py-8">
-      {label} — available in Phase 2
-    </p>
-  )
+function fmt(v: number | undefined, decimals = 2) {
+  return v != null ? v.toFixed(decimals) : "—"
 }
+
+// ── Sub-components ────────────────────────────────────────────────────────────
 
 function MetricRow({ label, value }: { label: string; value: string }) {
   return (
@@ -41,49 +33,112 @@ function MetricRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-function ChartPlaceholder() {
-  return (
-    <div className="h-32 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 flex items-center justify-center mb-4">
-      <div className="text-center">
-        <svg className="w-8 h-8 text-gray-300 dark:text-gray-700 mx-auto mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
-        </svg>
-        <p className="text-xs text-gray-400 dark:text-gray-600">Candlestick chart — Phase 2</p>
-      </div>
-    </div>
-  )
+function SignalBadge({ value }: { value?: string }) {
+  if (!value) return <span className="text-xs font-mono text-gray-800 dark:text-gray-200">—</span>
+  const color =
+    /buy|bullish|overbought/i.test(value) ? "text-green-600 dark:text-green-400" :
+    /sell|bearish|oversold/i.test(value)  ? "text-red-500 dark:text-red-400" :
+    "text-yellow-500 dark:text-yellow-400"
+  return <span className={`text-xs font-semibold ${color}`}>{value}</span>
 }
 
-function TechnicalTab() {
+function TechnicalTab({ analysis, candles }: { analysis: Analysis | null; candles: Candle[] }) {
+  const t = analysis?.technicals
   return (
     <div>
-      <ChartPlaceholder />
+      <CandlestickChart candles={candles} />
       <div className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
         Indicators
       </div>
-      <MetricRow label="RSI (14)" value="—" />
-      <MetricRow label="MACD" value="—" />
-      <MetricRow label="SMA 50" value="—" />
-      <MetricRow label="EMA 20" value="—" />
+      <div className="flex items-center justify-between py-1.5 border-b border-gray-50 dark:border-gray-800/60">
+        <span className="text-xs text-gray-500 dark:text-gray-400">RSI (14)</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-mono text-gray-800 dark:text-gray-200">{fmt(t?.rsi, 1)}</span>
+          <SignalBadge value={t?.rsi_signal} />
+        </div>
+      </div>
+      <div className="flex items-center justify-between py-1.5 border-b border-gray-50 dark:border-gray-800/60">
+        <span className="text-xs text-gray-500 dark:text-gray-400">MACD</span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-mono text-gray-800 dark:text-gray-200">{fmt(t?.macd)}</span>
+          <SignalBadge value={t?.macd_momentum} />
+        </div>
+      </div>
+      <MetricRow label="MACD Signal" value={fmt(t?.macd_signal)} />
+      <MetricRow label="MACD Histogram" value={fmt(t?.macd_histogram)} />
+      <MetricRow label="SMA 20" value={fmt(t?.sma_20)} />
+      <MetricRow label="SMA 50" value={fmt(t?.sma_50)} />
+      <MetricRow label="EMA 12" value={fmt(t?.ema_12)} />
+      <MetricRow label="EMA 26" value={fmt(t?.ema_26)} />
+      {t?.trend && (
+        <div className="flex items-center justify-between py-1.5">
+          <span className="text-xs text-gray-500 dark:text-gray-400">Trend</span>
+          <SignalBadge value={t.trend} />
+        </div>
+      )}
     </div>
   )
 }
 
-function FundamentalTab() {
+function FundamentalTab({ analysis }: { analysis: Analysis | null }) {
+  const f = analysis?.fundamentals
+  const q = analysis as any
   return (
     <div>
-      <MetricRow label="P/E Ratio" value="—" />
-      <MetricRow label="EPS" value="—" />
-      <MetricRow label="Dividend Yield" value="—" />
-      <MetricRow label="Market Cap" value="—" />
-      <MetricRow label="52w High" value="—" />
-      <MetricRow label="52w Low" value="—" />
+      <MetricRow label="Market Cap"   value={f?.market_cap ?? "—"} />
+      <MetricRow label="P/E Ratio"    value={fmt(f?.pe)} />
+      <MetricRow label="Forward P/E"  value={fmt(f?.forward_pe)} />
+      <MetricRow label="EPS"          value={fmt(f?.eps)} />
+      <MetricRow label="52w High"     value={f?.high_52w != null ? `$${f.high_52w.toFixed(2)}` : "—"} />
+      <MetricRow label="52w Low"      value={f?.low_52w  != null ? `$${f.low_52w.toFixed(2)}`  : "—"} />
+      {q?.sentiment && (
+        <>
+          <div className="mt-3 mb-2 text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+            Sentiment
+          </div>
+          <div className="flex items-center justify-between py-1.5 border-b border-gray-50 dark:border-gray-800/60">
+            <span className="text-xs text-gray-500 dark:text-gray-400">Signal</span>
+            <SignalBadge value={q.sentiment.signal} />
+          </div>
+          <MetricRow label="Score" value={q.sentiment.score != null ? q.sentiment.score.toFixed(3) : "—"} />
+        </>
+      )}
     </div>
   )
 }
 
-function NewsTab() {
-  return <Placeholder label="News headlines" />
+function NewsTab({ analysis }: { analysis: Analysis | null }) {
+  const articles = analysis?.news
+  if (!articles || articles.length === 0) {
+    return (
+      <p className="text-xs text-gray-400 dark:text-gray-600 text-center py-8">
+        No news available
+      </p>
+    )
+  }
+  return (
+    <div className="space-y-3">
+      {articles.map((a, i) => (
+        <div key={i} className="border-b border-gray-50 dark:border-gray-800/60 pb-2 last:border-0">
+          {a.url ? (
+            <a
+              href={a.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline leading-snug block"
+            >
+              {a.title}
+            </a>
+          ) : (
+            <p className="text-xs font-medium text-gray-800 dark:text-gray-200 leading-snug">{a.title}</p>
+          )}
+          <p className="text-xs text-gray-400 dark:text-gray-600 mt-0.5">
+            {a.source}{a.published ? ` · ${a.published}` : ""}
+          </p>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 function RecommendationText({ text }: { text: string }) {
@@ -115,7 +170,6 @@ function AIInsights({ analysis }: { analysis: Analysis }) {
 
   return (
     <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800">
-      {/* Summary badges */}
       <div className="flex items-center gap-3 mb-4">
         <div className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
           AI Insights
@@ -127,8 +181,6 @@ function AIInsights({ analysis }: { analysis: Analysis }) {
           Risk: {risk.label}
         </span>
       </div>
-
-      {/* Full recommendation always visible */}
       <RecommendationText text={analysis.recommendation} />
     </div>
   )
@@ -139,15 +191,16 @@ function AIInsights({ analysis }: { analysis: Analysis }) {
 interface Props {
   symbol: string | null
   analysis: Analysis | null
+  candles: Candle[]
 }
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "technical", label: "Technical" },
+  { id: "technical",   label: "Technical" },
   { id: "fundamental", label: "Fundamental" },
-  { id: "news", label: "News" },
+  { id: "news",        label: "News" },
 ]
 
-export default function SymbolDetail({ symbol, analysis }: Props) {
+export default function SymbolDetail({ symbol, analysis, candles }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>("technical")
 
   if (!symbol) {
@@ -158,16 +211,34 @@ export default function SymbolDetail({ symbol, analysis }: Props) {
     )
   }
 
+  const a = analysis as any
+  const price = a?.price
+  const changePct = a?.change_pct
+  const volume = a?.volume
+
   return (
     <div className="flex-1 min-w-0 bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
       {/* Header */}
-      <div className="px-4 pt-3 pb-2 shrink-0 border-b border-gray-100 dark:border-gray-800">
+      <div className="px-4 pt-3 pb-2 shrink-0 border-b border-gray-100 dark:border-gray-800 flex items-center gap-3">
         <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
           Symbol Details
         </span>
-        <span className="ml-2 text-xs font-mono font-bold text-blue-600 dark:text-blue-400">
-          {symbol}
-        </span>
+        <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400">{symbol}</span>
+        {price != null && (
+          <>
+            <span className="text-xs font-mono font-semibold text-gray-800 dark:text-gray-100">
+              ${price.toFixed(2)}
+            </span>
+            {changePct != null && (
+              <span className={`text-xs font-semibold ${changePct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-500 dark:text-red-400"}`}>
+                {changePct >= 0 ? "+" : ""}{changePct.toFixed(2)}%
+              </span>
+            )}
+          </>
+        )}
+        {volume && (
+          <span className="text-xs text-gray-400 dark:text-gray-500 ml-auto">Vol {volume}</span>
+        )}
       </div>
 
       {/* Tabs */}
@@ -189,9 +260,9 @@ export default function SymbolDetail({ symbol, analysis }: Props) {
 
       {/* Content */}
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3">
-        {activeTab === "technical" && <TechnicalTab />}
-        {activeTab === "fundamental" && <FundamentalTab />}
-        {activeTab === "news" && <NewsTab />}
+        {activeTab === "technical"   && <TechnicalTab   analysis={analysis} candles={candles} />}
+        {activeTab === "fundamental" && <FundamentalTab analysis={analysis} />}
+        {activeTab === "news"        && <NewsTab        analysis={analysis} />}
         {analysis && <AIInsights analysis={analysis} />}
       </div>
     </div>

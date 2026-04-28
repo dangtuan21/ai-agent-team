@@ -4,14 +4,13 @@ import ChatPanel from "../components/ChatPanel"
 import SymbolList from "../components/SymbolList"
 import SymbolDetail from "../components/SymbolDetail"
 import BottomToolbar from "../components/BottomToolbar"
-import type { Message, Analysis } from "../types"
+import type { Message, Analysis, Candle } from "../types"
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ""
 
 function extractSummary(rec: string): string {
   const m = rec.match(/\*?\*?Verdict:?\*?\*?\s*([^\n]+)/i)
   if (!m) return "Analysis complete — see Symbol Detail panel."
-  // Keep only the verdict phrase (up to the first period or comma)
   const verdict = m[1].replace(/\*/g, "").trim()
   const short = verdict.split(/[.,]/)[0].trim()
   return `Verdict: ${short}. See Symbol Detail for full analysis.`
@@ -38,9 +37,22 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([])
   const [chatInput, setChatInput] = useState("")
   const [analyses, setAnalyses] = useState<Record<string, Analysis>>({})
+  const [candles, setCandles] = useState<Record<string, Candle[]>>({})
   const [symbolOrder, setSymbolOrder] = useState<string[]>([])
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+
+  async function fetchCandles(symbol: string) {
+    try {
+      const res = await fetch(`${API_BASE}/api/price-history?symbol=${encodeURIComponent(symbol)}&period=3mo`)
+      if (res.ok) {
+        const data: Candle[] = await res.json()
+        setCandles(prev => ({ ...prev, [symbol]: data }))
+      }
+    } catch {
+      // non-critical — chart just stays empty
+    }
+  }
 
   async function runAnalysis(query: string, aiMessageId: string) {
     setIsLoading(true)
@@ -59,17 +71,21 @@ export default function Home() {
         setMessages(prev => prev.map(m => m.id === aiMessageId ? { ...m, text, loading: false } : m))
         return
       }
-      const data: { symbol: string; recommendation: string } = await res.json()
-      const { symbol, recommendation } = data
+      const data = await res.json()
+      const { symbol, recommendation, price, change_pct, volume, technicals, fundamentals, news, sentiment } = data
 
       setMessages(prev => prev.map(m =>
         m.id === aiMessageId
           ? { ...m, text: `Analysis complete for ${symbol}. ${extractSummary(recommendation)}`, loading: false }
           : m
       ))
-      setAnalyses(prev => ({ ...prev, [symbol]: { symbol, recommendation } }))
+      setAnalyses(prev => ({
+        ...prev,
+        [symbol]: { symbol, recommendation, price, change_pct, volume, technicals, fundamentals, news, sentiment },
+      }))
       setSymbolOrder(prev => [symbol, ...prev.filter(s => s !== symbol)])
       setSelectedSymbol(symbol)
+      fetchCandles(symbol)
     } catch (e: unknown) {
       const text = e instanceof Error ? e.message : "Network error — is the sa-ai server running?"
       setMessages(prev => prev.map(m => m.id === aiMessageId ? { ...m, text, loading: false } : m))
@@ -91,7 +107,7 @@ export default function Home() {
     runAnalysis(q, aiId)
   }
 
-return (
+  return (
     <div className="h-screen flex flex-col bg-gray-100 dark:bg-gray-900">
       {/* Header */}
       <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center px-6">
@@ -112,7 +128,6 @@ return (
 
       {/* Main */}
       <main className="flex-1 min-h-0 flex flex-col gap-3 p-3">
-        {/* Chat */}
         <ChatPanel
           messages={messages}
           input={chatInput}
@@ -121,7 +136,7 @@ return (
           onSend={handleChatSend}
         />
 
-{/* Symbol area */}
+        {/* Symbol area */}
         <div className="flex-1 min-h-0 flex gap-3">
           <SymbolList
             symbols={symbolOrder}
@@ -131,6 +146,7 @@ return (
           <SymbolDetail
             symbol={selectedSymbol}
             analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
+            candles={selectedSymbol ? (candles[selectedSymbol] ?? []) : []}
           />
         </div>
       </main>
