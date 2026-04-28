@@ -10,10 +10,21 @@ const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ""
 
 function extractSummary(rec: string): string {
   const m = rec.match(/\*?\*?Verdict:?\*?\*?\s*([^\n]+)/i)
-  if (!m) return "Analysis complete — see Symbol Detail panel."
+  if (!m) return "Analysis complete — see the detail panel."
   const verdict = m[1].replace(/\*/g, "").trim()
   const short = verdict.split(/[.,]/)[0].trim()
-  return `Verdict: ${short}. See Symbol Detail for full analysis.`
+  return `Verdict: ${short}. See detail panel for full analysis.`
+}
+
+function getSuggestions(symbol: string | null, symbolOrder: string[]): string[] {
+  if (!symbol) return []
+  const chips: string[] = []
+  const other = symbolOrder.find(s => s !== symbol)
+  if (other) chips.push(`Compare ${symbol} with ${other}`)
+  chips.push(`Show buy signals for ${symbol}`)
+  chips.push(`Risk analysis for ${symbol}`)
+  chips.push(`Price target for ${symbol}`)
+  return chips.slice(0, 4)
 }
 
 function SunIcon() {
@@ -50,7 +61,7 @@ export default function Home() {
         setCandles(prev => ({ ...prev, [symbol]: data }))
       }
     } catch {
-      // non-critical — chart just stays empty
+      // non-critical
     }
   }
 
@@ -94,8 +105,8 @@ export default function Home() {
     }
   }
 
-  function handleChatSend() {
-    const q = chatInput.trim()
+  function handleChatSend(query?: string) {
+    const q = (query ?? chatInput).trim()
     if (!q || isLoading) return
     const aiId = `ai-${Date.now()}`
     setMessages(prev => [
@@ -106,6 +117,8 @@ export default function Home() {
     setChatInput("")
     runAnalysis(q, aiId)
   }
+
+  const suggestions = getSuggestions(selectedSymbol, symbolOrder)
 
   return (
     <div className="h-screen flex flex-col bg-gray-100 dark:bg-gray-900">
@@ -126,29 +139,33 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Main */}
-      <main className="flex-1 min-h-0 flex flex-col gap-3 p-3">
+      {/* Three-column main */}
+      <main className="flex-1 min-h-0 flex gap-3 p-3">
+        {/* Left: symbol watchlist */}
+        <SymbolList
+          symbols={symbolOrder}
+          selected={selectedSymbol}
+          onSelect={setSelectedSymbol}
+          analyses={analyses}
+        />
+
+        {/* Center: stock detail */}
+        <SymbolDetail
+          symbol={selectedSymbol}
+          analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
+          candles={selectedSymbol ? (candles[selectedSymbol] ?? []) : []}
+        />
+
+        {/* Right: AI chat */}
         <ChatPanel
           messages={messages}
           input={chatInput}
           loading={isLoading}
+          symbol={selectedSymbol}
+          suggestions={suggestions}
           onInputChange={setChatInput}
           onSend={handleChatSend}
         />
-
-        {/* Symbol area */}
-        <div className="flex-1 min-h-0 flex gap-3">
-          <SymbolList
-            symbols={symbolOrder}
-            selected={selectedSymbol}
-            onSelect={setSelectedSymbol}
-          />
-          <SymbolDetail
-            symbol={selectedSymbol}
-            analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
-            candles={selectedSymbol ? (candles[selectedSymbol] ?? []) : []}
-          />
-        </div>
       </main>
 
       <BottomToolbar />
