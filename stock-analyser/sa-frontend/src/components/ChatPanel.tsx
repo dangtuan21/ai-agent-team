@@ -56,7 +56,7 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
     <div className="w-72 shrink-0 bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
       {/* Header */}
       <div className="px-4 pt-3 pb-2 shrink-0 border-b border-gray-100 dark:border-gray-800">
-        <div className="text-xs font-semibold text-gray-800 dark:text-gray-200">AI Stock Assistant</div>
+        <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chat box</div>
         <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
           {symbol
             ? `Ask questions about ${symbol} or compare stocks`

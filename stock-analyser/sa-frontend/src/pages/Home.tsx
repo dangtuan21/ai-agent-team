@@ -3,6 +3,7 @@ import { useTheme } from "../hooks/useTheme"
 import ChatPanel from "../components/ChatPanel"
 import SymbolList from "../components/SymbolList"
 import SymbolDetail from "../components/SymbolDetail"
+import SymbolTabs from "../components/SymbolTabs"
 import BottomToolbar from "../components/BottomToolbar"
 import type { Message, Analysis, Candle } from "../types"
 
@@ -139,24 +140,9 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Three-column main */}
+      {/* Four-column main */}
       <main className="flex-1 min-h-0 flex gap-3 p-3">
-        {/* Left: symbol watchlist */}
-        <SymbolList
-          symbols={symbolOrder}
-          selected={selectedSymbol}
-          onSelect={setSelectedSymbol}
-          analyses={analyses}
-        />
-
-        {/* Center: stock detail */}
-        <SymbolDetail
-          symbol={selectedSymbol}
-          analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
-          candles={selectedSymbol ? (candles[selectedSymbol] ?? []) : []}
-        />
-
-        {/* Right: AI chat */}
+        {/* Col 1: AI chat */}
         <ChatPanel
           messages={messages}
           input={chatInput}
@@ -165,6 +151,27 @@ export default function Home() {
           suggestions={suggestions}
           onInputChange={setChatInput}
           onSend={handleChatSend}
+        />
+
+        {/* Col 2: symbol info + AI insights */}
+        <SymbolDetail
+          symbol={selectedSymbol}
+          analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
+        />
+
+        {/* Col 3: Technical / Fundamental / News tabs */}
+        <SymbolTabs
+          symbol={selectedSymbol}
+          analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
+          candles={selectedSymbol ? (candles[selectedSymbol] ?? []) : []}
+        />
+
+        {/* Col 4: watchlist */}
+        <SymbolList
+          symbols={symbolOrder}
+          selected={selectedSymbol}
+          onSelect={setSelectedSymbol}
+          analyses={analyses}
         />
       </main>
 
