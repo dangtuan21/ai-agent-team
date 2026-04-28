@@ -197,7 +197,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Server starts on `http://localhost:3001`.
+Server starts on `http://localhost:3040`.
 
 ---
 
@@ -205,7 +205,7 @@ Server starts on `http://localhost:3001`.
 
 | Variable | Default | Description |
 |---|---|---|
-| `PORT` | `3001` | Port to listen on |
+| `PORT` | `3040` | Port to listen on |
 | `SA_AI_LOG` | — | Absolute or relative path to the log file to tail. If unset, log tailing is disabled (events can still be POSTed directly). |
 
 ---

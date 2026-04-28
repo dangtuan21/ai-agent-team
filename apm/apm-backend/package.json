@@ -4,9 +4,10 @@
   "description": "APM backend for sa-ai stock analysis system",
   "main": "dist/index.js",
   "scripts": {
+    "start": "tsx watch src/index.ts",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "serve": "node dist/index.js"
   },
   "dependencies": {
     "better-sqlite3": "^9.4.3",
