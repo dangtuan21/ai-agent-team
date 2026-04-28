@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useTheme } from "../hooks/useTheme"
 
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:5040"
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ""
 
 const EXAMPLES = [
   "What price should I buy AAPL at?",
@@ -116,7 +116,10 @@ export default function Home() {
       })
       fetchHistory(data.symbol)
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "Something went wrong"
+      const raw = e instanceof Error ? e.message : "Something went wrong"
+      const message = raw.includes("429") || raw.toLowerCase().includes("rate limit")
+        ? "Rate limit reached (free tier: 20 req/min). The system will retry automatically — or wait 60s and try again."
+        : raw
       setPhase({ tag: "error", query: q, message })
     }
   }
@@ -132,7 +135,7 @@ export default function Home() {
       {/* Header */}
       <header className="border-b border-gray-200 dark:border-gray-800 px-6 py-3 flex items-center justify-between">
         <span className="font-semibold tracking-tight text-gray-800 dark:text-gray-200">
-          Stock Analyst
+          Stock Analyzer
         </span>
         <button
           onClick={toggle}
