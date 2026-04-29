@@ -1,74 +1,31 @@
-# SA Frontend
+# SA Frontend — Stock Analyzer UI
 
-React + TypeScript user interface for the stock analysis system. Accepts a natural language question, sends it to the sa-ai API, and displays the structured recommendation.
-
----
-
-## What it looks like
-
-```
-┌──────────────────────────────────────────────────┐
-│  Stock Analyst                               ☀   │
-├──────────────────────────────────────────────────┤
-│                                                  │
-│         Ask about any stock                      │
-│   5 specialist agents analyze it in parallel     │
-│                                                  │
-│  ┌────────────────────────────────────────────┐  │
-│  │ What price should I buy AAPL at?           │  │
-│  └────────────────────────────────────────────┘  │
-│                                                  │
-│  "What price…AAPL?"  "Is NVDA a good buy?"       │
-│  "Should I sell TSLA?"  "Full analysis MSFT"     │
-│                                                  │
-│              [ Analyze → ]                       │
-│                                                  │
-├──────────────────────────────────────────────────┤
-│  AAPL  ·  6.2s                                   │
-│  "What price should I buy AAPL at?"              │
-│                                                  │
-│  **Verdict:** BUY                                │
-│  **Buy Range:** $205–$212                        │
-│  **Stop-Loss:** $198                             │
-│  **Price Target:** $235–$240                     │
-│                                                  │
-│  **Key Reasons:**                                │
-│  - Technical support confirmed at $205           │
-│  - Fundamentals sound, 9% EPS growth             │
-│  - 18/25 analysts rate Buy, target $240          │
-│                                                  │
-│  **Key Risks:**                                  │
-│  - Broader market correction risk                │
-│  - Fed rate decision uncertainty                 │
-│                                                  │
-│          [ Ask another question ]                │
-│                                                  │
-│  PAST ANALYSES — AAPL                            │
-│  ▸ "Should I hold AAPL long term?"   2026-04-20  │
-│  ▸ "Is AAPL overvalued at $220?"     2026-04-15  │
-└──────────────────────────────────────────────────┘
-```
-
-**Four states:**
-- **Idle** — textarea + example chips + Analyze button (Enter to submit)
-- **Loading** — spinner + query text (typically 5–10s)
-- **Result** — recommendation card + past analyses for that ticker (collapsible)
-- **Error** — error message + Retry / Start over
-
-Light/dark mode toggle in the header — follows OS preference on first visit, persists to `localStorage`.
+React + TypeScript single-page app. Shows a landing page on first visit, then a 4-column resizable dashboard after the first query.
 
 ---
 
-## Architecture
+## UI Layout
 
 ```
-sa-frontend (React :6040)
-       │
-       └── POST /api/query   →  sa-ai API (:5040)
-           GET  /api/history →  sa-ai API (:5040)
+┌──────────────────────────────────────────────────────────────────────┐
+│  S  Stock Analyzer                          [ Tag an Expert ]  ☀    │
+├──────────┬──────────────────┬──────────────────────────┬─────────────┤
+│  Chat    │  AI Insights     │  Technical / Fundamental │  Watchlist  │
+│          │                  │  News / Chart tabs       │             │
+│  [msg]   │  Verdict: BUY    │  RSI: 42  MACD: bullish  │  AAPL  ▲   │
+│  [msg]   │  Buy: $205–$212  │  [Candlestick chart]     │  NVDA  ▼   │
+│          │  Stop: $198      │                          │             │
+│  [input] │  Target: $240    │                          │             │
+└──────────┴──────────────────┴──────────────────────────┴─────────────┘
 ```
 
-sa-frontend talks only to sa-ai. It has no direct connection to apm-backend or apm-frontend — those are monitoring tools.
+- **Landing page** — centered input with example chips; transitions to dashboard on first query
+- **Chat panel** — conversation history with markdown-rendered AI responses
+- **AI Insights** — markdown-rendered recommendation (verdict, buy range, stop-loss, target, reasons, risks)
+- **Tabs panel** — Technical indicators, Fundamentals, News feed, Candlestick chart
+- **Watchlist** — previously analyzed symbols, click to switch view
+
+All 4 columns are resizable via drag splitters.
 
 ---
 
@@ -78,57 +35,74 @@ sa-frontend talks only to sa-ai. It has no direct connection to apm-backend or a
 |---|---|
 | Framework | React 18 + TypeScript |
 | Build | Vite |
-| Styling | Tailwind CSS v3 (`darkMode: "class"`) |
+| Styling | Tailwind CSS v3 |
+| Charts | lightweight-charts |
+| Markdown | react-markdown + remark-gfm |
 | HTTP | native `fetch` |
 
 ---
 
-## Project structure
+## Project Structure
 
 ```
 src/
 ├── main.tsx
-├── App.tsx
-├── index.css
-├── vite-env.d.ts
+├── App.tsx                  # gates LandingPage ↔ Home
+├── index.css                # Tailwind + Google Fonts import
+├── types.ts
 ├── hooks/
-│   └── useTheme.ts       # dark/light toggle, persists to localStorage
-└── pages/
-    └── Home.tsx           # single page: idle → loading → result → error
+│   └── useTheme.ts
+├── pages/
+│   ├── LandingPage.tsx      # first-visit UI
+│   └── Home.tsx             # 4-column resizable dashboard
+└── components/
+    ├── ChatPanel.tsx
+    ├── SymbolDetail.tsx      # AI Insights with react-markdown
+    ├── SymbolTabs.tsx        # Technical / Fundamental / News / Chart tabs
+    ├── SymbolList.tsx        # Watchlist sidebar
+    ├── CandlestickChart.tsx
+    └── BottomToolbar.tsx
 ```
 
 ---
 
-## Setup
+## Local Setup
 
 ```bash
-cd sa-frontend
+cd stock-analyzer/sa-frontend
 npm install
 npm run dev
 # → http://localhost:6040
 ```
 
-Expects sa-ai API at `http://localhost:5040`. Override with:
-
-```bash
-VITE_API_URL=http://your-sa-ai:5040 npm run dev
-```
+Expects sa-ai at `http://localhost:5040` (Vite proxy handles `/api/*` in dev).
 
 ---
 
-## Environment variables
+## Environment Variables
 
 | Variable | Default | Description |
 |---|---|---|
-| `VITE_API_URL` | `http://localhost:5040` | sa-ai API base URL |
+| `VITE_API_URL` | `""` | sa-ai base URL. Empty = relative URLs (nginx proxies in prod) |
 
 ---
 
-## Running the full stack
+## Docker
+
+```bash
+docker build -t sa-frontend .
+docker run -p 80:80 sa-frontend
+```
+
+The Dockerfile does a multi-stage build (Node → nginx:alpine). The built `dist/` is served by nginx with SPA fallback (`try_files $uri /index.html`).
+
+---
+
+## Running the Full Stack Locally
 
 | Service | Command | Port |
 |---|---|---|
-| sa-ai API | `./start_web.sh` (in `sa-ai/`) | 5040 |
+| sa-ai | `./start_web.sh` (in `sa-ai/`) | 5040 |
 | sa-frontend | `npm run dev` | 6040 |
 | apm-backend | `npm run dev` (in `apm-backend/`) | 3040 |
 | apm-frontend | `npm run dev` (in `apm-frontend/`) | 2040 |

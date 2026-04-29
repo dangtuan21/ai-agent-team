@@ -1,0 +1,54 @@
+services:
+
+  sa-frontend:
+    build:
+      context: ../stock-analyzer/sa-frontend
+    container_name: sa-frontend
+    ports:
+      - "6040:80"
+    depends_on:
+      - sa-ai
+    networks:
+      - stock-network
+
+  sa-ai:
+    build:
+      context: ../stock-analyzer/sa-ai
+    container_name: sa-ai
+    env_file: ../stock-analyzer/sa-ai/.env
+    environment:
+      LOG_FILE: /app/logs/sa-ai.log
+    volumes:
+      - sa-ai-logs:/app/logs
+    networks:
+      - stock-network
+
+  apm-frontend:
+    build:
+      context: ../apm/apm-frontend
+    container_name: apm-frontend
+    ports:
+      - "2040:80"
+    depends_on:
+      - apm-backend
+    networks:
+      - stock-network
+
+  apm-backend:
+    build:
+      context: ../apm/apm-backend
+    container_name: apm-backend
+    env_file: ../apm/apm-backend/.env
+    environment:
+      SA_AI_LOG: /logs/sa-ai.log
+    volumes:
+      - sa-ai-logs:/logs:ro
+    networks:
+      - stock-network
+
+volumes:
+  sa-ai-logs:
+
+networks:
+  stock-network:
+    driver: bridge
