@@ -1,0 +1,17 @@
+[Unit]
+Description=APM Backend (Agent Monitor)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/apm/apm-backend
+EnvironmentFile=/home/ubuntu/apm/apm-backend/.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
