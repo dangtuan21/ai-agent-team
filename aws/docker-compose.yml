@@ -2,7 +2,7 @@ services:
 
   sa-frontend:
     build:
-      context: ../stock-analyzer/sa-frontend
+      context: ./stock-analyzer/sa-frontend
     container_name: sa-frontend
     ports:
       - "6040:80"
@@ -12,11 +12,11 @@ services:
 
   sa-ai:
     build:
-      context: ../stock-analyzer/sa-ai
+      context: ./stock-analyzer/sa-ai
     container_name: sa-ai
     ports:
       - "5040:5040"
-    env_file: ../stock-analyzer/sa-ai/.env
+    env_file: ./stock-analyzer/sa-ai/.env
     environment:
       LOG_FILE: /app/logs/sa-ai.log
     volumes:
@@ -27,7 +27,7 @@ services:
 
   apm-frontend:
     build:
-      context: ../apm/apm-frontend
+      context: ./apm/apm-frontend
     container_name: apm-frontend
     ports:
       - "2040:80"
@@ -37,11 +37,11 @@ services:
 
   apm-backend:
     build:
-      context: ../apm/apm-backend
+      context: ./apm/apm-backend
     container_name: apm-backend
     ports:
       - "3040:3040"
-    env_file: ../apm/apm-backend/.env
+    env_file: ./apm/apm-backend/.env
     environment:
       SA_AI_LOG: /logs/sa-ai.log
     volumes:

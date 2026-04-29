@@ -1,0 +1,147 @@
+# AWS Deployment
+
+This directory contains deployment configuration for deploying the Stock Analyzer AI system to AWS Lightsail.
+
+## Prerequisites
+
+- AWS Lightsail instance (recommended: 1 GB Memory, 2 vCPUs, 40 GB SSD)
+- SSH key downloaded from Lightsail console
+- Docker and Docker Compose installed on the server (handled by deployment script)
+
+## Quick Start
+
+### 1. Deploy to AWS Lightsail
+
+```bash
+cd aws
+./deploy-lightsail.sh <server-ip> <ssh-key-path>
+```
+
+Example:
+```bash
+./deploy-lightsail.sh 100.31.136.244 LightsailDefaultKey-us-east-1.pem
+```
+
+### 2. Configure Firewall
+
+After deployment, you must open the required ports in the Lightsail console:
+
+1. Go to Lightsail console → your instance → Networking tab
+2. Under "Firewall", add rules for:
+   - **TCP: 2040** (APM Frontend)
+   - **TCP: 3040** (APM Backend)
+   - **TCP: 5040** (Stock Analyzer Backend)
+   - **TCP: 6040** (Stock Analyzer Frontend)
+3. Set source to "All" (0.0.0.0/0)
+4. Save
+
+### 3. Access Services
+
+- Stock Analyzer Frontend: http://<server-ip>:6040
+- Stock Analyzer Backend: http://<server-ip>:5040/docs
+- APM Frontend: http://<server-ip>:2040
+- APM Backend: http://<server-ip>:3040
+
+## Deployment Script
+
+The `deploy-lightsail.sh` script automates the deployment process:
+
+- Installs Docker and Docker Compose on the server
+- Copies source code to the server
+- Uploads docker-compose.yml
+- Builds and starts all containers
+- Verifies container status
+
+## Docker Compose
+
+The `docker-compose.yml` file defines 4 services:
+
+| Service | Port | Description |
+|---------|------|-------------|
+| sa-frontend | 6040 | Stock Analyzer React frontend (nginx) |
+| sa-ai | 5040 | Stock Analyzer Python backend (FastAPI) |
+| apm-frontend | 2040 | APM React frontend (nginx) |
+| apm-backend | 3040 | APM Node.js backend (Express) |
+
+All services run on the `agentic-network` Docker network and share a volume for sa-ai logs.
+
+## Environment Variables
+
+Required environment variables are in the `.env` files:
+
+- `stock-analyzer/sa-ai/.env`:
+  - `OPENROUTER_API_KEY` - Required for LLM API calls
+  - `OPENAI_MODEL` - Default: openai/gpt-4o-mini
+  - `LOG_LEVEL` - Default: INFO
+  - `LOG_FILE` - Set to /app/logs/sa-ai.log by docker-compose
+
+- `apm/apm-backend/.env`:
+  - `PORT` - Default: 3040
+  - `SA_AI_LOG` - Set to /logs/sa-ai.log by docker-compose
+
+## Troubleshooting
+
+### Check Container Status
+
+```bash
+ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose ps"
+```
+
+### View Logs
+
+```bash
+ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose logs -f"
+```
+
+### Restart Services
+
+```bash
+ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose restart"
+```
+
+### Rebuild Services
+
+```bash
+ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose up --build -d"
+```
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    AWS Lightsail                         │
+├─────────────────────────────────────────────────────────┤
+│                                                          │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐    │
+│  │ sa-frontend │  │   sa-ai     │  │apm-frontend │    │
+│  │   (nginx)   │  │  (FastAPI)  │  │   (nginx)   │    │
+│  │    :6040    │  │    :5040    │  │    :2040    │    │
+│  └─────────────┘  └─────────────┘  └─────────────┘    │
+│         │                │                │           │
+│         └────────────────┼────────────────┘           │
+│                          │                              │
+│                   ┌─────────────┐                      │
+│                   │apm-backend  │                      │
+│                   │  (Express)  │                      │
+│                   │    :3040    │                      │
+│                   └─────────────┘                      │
+│                                                          │
+│  Shared volume: sa-ai-logs (for APM monitoring)       │
+│  Network: agentic-network (Docker bridge)              │
+└─────────────────────────────────────────────────────────┘
+```
+
+## Security Notes
+
+- SSH key file must have correct permissions: `chmod 600 key.pem`
+- The deployment uses the `admin` user (not `ubuntu`)
+- Docker commands run with sudo for proper permissions
+- Consider setting up nginx reverse proxy with SSL for production
+
+## Production Recommendations
+
+1. **SSL/TLS**: Set up nginx reverse proxy with Let's Encrypt certificates
+2. **Domain**: Use a custom domain instead of IP address
+3. **Monitoring**: Set up log rotation and monitoring
+4. **Backup**: Regular database backups (SQLite files)
+5. **Updates**: Regular security updates for the OS and Docker images
