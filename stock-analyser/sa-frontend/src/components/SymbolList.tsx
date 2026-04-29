@@ -9,7 +9,7 @@ interface Props {
 
 export default function SymbolList({ symbols, selected, onSelect, analyses }: Props) {
   return (
-    <div className="w-44 shrink-0 bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
+    <div className="w-full h-full bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
       <div className="px-4 pt-3 pb-2 shrink-0 border-b border-gray-100 dark:border-gray-800">
         <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
           Watchlist

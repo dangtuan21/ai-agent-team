@@ -15,9 +15,9 @@ export default function CandlestickChart({ candles }: Props) {
     if (!containerRef.current || candles.length === 0) return
 
     const isDark = theme === "dark"
-    const bg      = isDark ? "#030712" : "#f9fafb"
-    const grid    = isDark ? "#1f2937" : "#e5e7eb"
-    const text    = isDark ? "#9ca3af" : "#6b7280"
+    const bg   = isDark ? "#030712" : "#f9fafb"
+    const grid = isDark ? "#1f2937" : "#e5e7eb"
+    const text = isDark ? "#9ca3af" : "#6b7280"
 
     const chart = createChart(containerRef.current, {
       layout: {
@@ -29,7 +29,7 @@ export default function CandlestickChart({ candles }: Props) {
         horzLines: { color: grid },
       },
       width: containerRef.current.clientWidth,
-      height: 140,
+      height: 240,
       timeScale: { borderColor: grid },
       rightPriceScale: { borderColor: grid },
       handleScroll: false,
@@ -37,12 +37,12 @@ export default function CandlestickChart({ candles }: Props) {
     })
 
     const series = chart.addCandlestickSeries({
-      upColor:   "#22c55e",
-      downColor: "#ef4444",
+      upColor:         "#22c55e",
+      downColor:       "#ef4444",
       borderUpColor:   "#22c55e",
       borderDownColor: "#ef4444",
-      wickUpColor:   "#22c55e",
-      wickDownColor: "#ef4444",
+      wickUpColor:     "#22c55e",
+      wickDownColor:   "#ef4444",
     })
 
     series.setData(candles)
@@ -63,11 +63,11 @@ export default function CandlestickChart({ candles }: Props) {
 
   if (candles.length === 0) {
     return (
-      <div className="h-36 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 flex items-center justify-center mb-4">
+      <div className="h-60 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 flex items-center justify-center mb-4">
         <p className="text-xs text-gray-400 dark:text-gray-600">No price history available</p>
       </div>
     )
   }
 
-  return <div ref={containerRef} className="h-36 rounded-lg overflow-hidden mb-4" />
+  return <div ref={containerRef} className="h-60 rounded-lg overflow-hidden mb-4" />
 }

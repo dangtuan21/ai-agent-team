@@ -214,7 +214,7 @@ export default function SymbolTabs({ symbol, analysis, candles }: Props) {
   }
 
   return (
-    <div className="flex-1 min-w-0 bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
+    <div className="w-full h-full bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
       {/* Tabs bar */}
       <div className="px-4 pt-2 shrink-0 flex gap-1 border-b border-gray-100 dark:border-gray-800">
         {TABS.map((t) => (

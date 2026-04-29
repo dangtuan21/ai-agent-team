@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
 import type { Message } from "../types"
 
 function AIAvatar() {
@@ -53,7 +55,7 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
   }, [messages])
 
   return (
-    <div className="w-72 shrink-0 bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
+    <div className="w-full h-full bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
       {/* Header */}
       <div className="px-4 pt-3 pb-2 shrink-0 border-b border-gray-100 dark:border-gray-800">
         <div className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Chat box</div>
@@ -75,9 +77,15 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
           <div key={m.id} className="flex items-start gap-2">
             {m.role === "user" ? <UserAvatar /> : <AIAvatar />}
             <div className="flex-1 min-w-0 pt-0.5">
-              <span className="text-sm text-gray-800 dark:text-gray-200">
-                {m.loading ? <LoadingDots /> : m.text}
-              </span>
+              {m.loading ? (
+                <span className="text-sm text-gray-800 dark:text-gray-200"><LoadingDots /></span>
+              ) : m.role === "assistant" ? (
+                <div className="prose prose-sm dark:prose-invert max-w-none text-gray-800 dark:text-gray-200 prose-strong:text-gray-900 dark:prose-strong:text-gray-100 prose-ul:pl-4 prose-ol:pl-4">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.text}</ReactMarkdown>
+                </div>
+              ) : (
+                <span className="text-sm text-gray-800 dark:text-gray-200">{m.text}</span>
+              )}
             </div>
           </div>
         ))}

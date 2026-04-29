@@ -8,6 +8,37 @@ import BottomToolbar from "../components/BottomToolbar"
 import type { Message, Analysis, Candle } from "../types"
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ""
+const MIN_W = 160
+const clamp = (v: number) => Math.max(MIN_W, Math.min(700, v))
+
+function Splitter({ onDrag }: { onDrag: (delta: number) => void }) {
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault()
+    document.body.style.userSelect = "none"
+    document.body.style.cursor = "col-resize"
+    let lastX = e.clientX
+    const onMove = (ev: MouseEvent) => {
+      onDrag(ev.clientX - lastX)
+      lastX = ev.clientX
+    }
+    const onUp = () => {
+      document.body.style.userSelect = ""
+      document.body.style.cursor = ""
+      document.removeEventListener("mousemove", onMove)
+      document.removeEventListener("mouseup", onUp)
+    }
+    document.addEventListener("mousemove", onMove)
+    document.addEventListener("mouseup", onUp)
+  }
+  return (
+    <div
+      onMouseDown={handleMouseDown}
+      className="w-2 shrink-0 cursor-col-resize flex items-center justify-center group"
+    >
+      <div className="w-px h-full bg-gray-200 dark:bg-gray-800 group-hover:bg-blue-400 dark:group-hover:bg-blue-500 transition-colors" />
+    </div>
+  )
+}
 
 function extractSummary(rec: string): string {
   const m = rec.match(/\*?\*?Verdict:?\*?\*?\s*([^\n]+)/i)
@@ -53,6 +84,11 @@ export default function Home() {
   const [symbolOrder, setSymbolOrder] = useState<string[]>([])
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+
+  // Column widths (px); SymbolTabs takes remaining flex-1 space
+  const [chatW,   setChatW]   = useState(272)
+  const [detailW, setDetailW] = useState(280)
+  const [watchW,  setWatchW]  = useState(176)
 
   async function fetchCandles(symbol: string) {
     try {
@@ -140,39 +176,53 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Four-column main */}
-      <main className="flex-1 min-h-0 flex gap-3 p-3">
-        {/* Col 1: AI chat */}
-        <ChatPanel
-          messages={messages}
-          input={chatInput}
-          loading={isLoading}
-          symbol={selectedSymbol}
-          suggestions={suggestions}
-          onInputChange={setChatInput}
-          onSend={handleChatSend}
-        />
+      {/* Four-column resizable main */}
+      <main className="flex-1 min-h-0 flex p-3 gap-0">
+        {/* Col 1: Chat */}
+        <div style={{ width: chatW }} className="shrink-0 h-full">
+          <ChatPanel
+            messages={messages}
+            input={chatInput}
+            loading={isLoading}
+            symbol={selectedSymbol}
+            suggestions={suggestions}
+            onInputChange={setChatInput}
+            onSend={handleChatSend}
+          />
+        </div>
 
-        {/* Col 2: symbol info + AI insights */}
-        <SymbolDetail
-          symbol={selectedSymbol}
-          analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
-        />
+        <Splitter onDrag={d => setChatW(w => clamp(w + d))} />
 
-        {/* Col 3: Technical / Fundamental / News tabs */}
-        <SymbolTabs
-          symbol={selectedSymbol}
-          analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
-          candles={selectedSymbol ? (candles[selectedSymbol] ?? []) : []}
-        />
+        {/* Col 2: Symbol info + AI insights */}
+        <div style={{ width: detailW }} className="shrink-0 h-full">
+          <SymbolDetail
+            symbol={selectedSymbol}
+            analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
+          />
+        </div>
 
-        {/* Col 4: watchlist */}
-        <SymbolList
-          symbols={symbolOrder}
-          selected={selectedSymbol}
-          onSelect={setSelectedSymbol}
-          analyses={analyses}
-        />
+        <Splitter onDrag={d => setDetailW(w => clamp(w + d))} />
+
+        {/* Col 3: Technical / Fundamental / News tabs (flex-1) */}
+        <div className="flex-1 min-w-0 h-full">
+          <SymbolTabs
+            symbol={selectedSymbol}
+            analysis={selectedSymbol ? (analyses[selectedSymbol] ?? null) : null}
+            candles={selectedSymbol ? (candles[selectedSymbol] ?? []) : []}
+          />
+        </div>
+
+        <Splitter onDrag={d => setWatchW(w => clamp(w - d))} />
+
+        {/* Col 4: Watchlist */}
+        <div style={{ width: watchW }} className="shrink-0 h-full">
+          <SymbolList
+            symbols={symbolOrder}
+            selected={selectedSymbol}
+            onSelect={setSelectedSymbol}
+            analyses={analyses}
+          />
+        </div>
       </main>
 
       <BottomToolbar />

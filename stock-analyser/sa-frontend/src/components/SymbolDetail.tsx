@@ -1,3 +1,5 @@
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
 import type { Analysis } from "../types"
 
 // ── Parsers ───────────────────────────────────────────────────────────────────
@@ -63,28 +65,6 @@ function MetricsGrid({ analysis }: { analysis: Analysis | null }) {
 
 // ── AI Insights ───────────────────────────────────────────────────────────────
 
-function RecommendationText({ text }: { text: string }) {
-  return (
-    <div className="space-y-0.5 text-sm leading-relaxed text-gray-700 dark:text-gray-300">
-      {text.split("\n").map((line, i) => {
-        if (!line.trim()) return <div key={i} className="h-2" />
-        const parts = line.split(/(\*\*[^*]+\*\*)/)
-        return (
-          <p key={i} className={/^\s*[-•*\d]/.test(line) ? "pl-3" : ""}>
-            {parts.map((part, j) =>
-              part.startsWith("**") && part.endsWith("**") ? (
-                <strong key={j} className="font-semibold text-gray-900 dark:text-gray-100">
-                  {part.slice(2, -2)}
-                </strong>
-              ) : part
-            )}
-          </p>
-        )
-      })}
-    </div>
-  )
-}
-
 function AIInsights({ analysis }: { analysis: Analysis }) {
   const sentiment = parseSentiment(analysis.recommendation)
   const risk = parseRisk(analysis.recommendation)
@@ -95,7 +75,9 @@ function AIInsights({ analysis }: { analysis: Analysis }) {
         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-50 dark:bg-gray-800 ${sentiment.color}`}>{sentiment.label}</span>
         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-50 dark:bg-gray-800 ${risk.color}`}>Risk: {risk.label}</span>
       </div>
-      <RecommendationText text={analysis.recommendation} />
+      <div className="prose prose-sm dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 prose-headings:text-gray-900 dark:prose-headings:text-gray-100 prose-strong:text-gray-900 dark:prose-strong:text-gray-100 prose-ul:pl-4 prose-ol:pl-4">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{analysis.recommendation}</ReactMarkdown>
+      </div>
     </div>
   )
 }
@@ -110,7 +92,7 @@ interface Props {
 export default function SymbolDetail({ symbol, analysis }: Props) {
   if (!symbol) {
     return (
-      <div className="flex-1 bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex items-center justify-center">
+      <div className="w-full h-full bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex items-center justify-center">
         <p className="text-sm text-gray-400 dark:text-gray-600 text-center px-4">Analyze a stock to see details</p>
       </div>
     )
@@ -120,7 +102,7 @@ export default function SymbolDetail({ symbol, analysis }: Props) {
   const a = analysis as any
 
   return (
-    <div className="flex-1 bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
+    <div className="w-full h-full bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
       {/* Symbol header */}
       <div className="px-4 pt-3 pb-2 shrink-0 border-b border-gray-100 dark:border-gray-800">
         <div className="flex items-center gap-2 flex-wrap">
