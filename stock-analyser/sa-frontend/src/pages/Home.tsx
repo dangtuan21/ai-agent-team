@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useTheme } from "../hooks/useTheme"
 import ChatPanel from "../components/ChatPanel"
 import SymbolList from "../components/SymbolList"
@@ -75,7 +75,11 @@ function MoonIcon() {
   )
 }
 
-export default function Home() {
+interface Props {
+  initialQuery?: string
+}
+
+export default function Home({ initialQuery }: Props) {
   const { theme, toggle } = useTheme()
   const [messages, setMessages] = useState<Message[]>([])
   const [chatInput, setChatInput] = useState("")
@@ -84,11 +88,30 @@ export default function Home() {
   const [symbolOrder, setSymbolOrder] = useState<string[]>([])
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const initialQueryFired = useRef(false)
 
-  // Column widths (px); SymbolTabs takes remaining flex-1 space
+  // Column widths (px); SymbolTabs takes remaining flex-1 space.
+  // detailW is computed so the center splitter (between col2 and col3) lands at screen center.
   const [chatW,   setChatW]   = useState(272)
-  const [detailW, setDetailW] = useState(280)
+  const [detailW, setDetailW] = useState(() =>
+    Math.max(MIN_W, Math.floor(window.innerWidth / 2) - 272 - 12 - 16)
+    // 272=chatW, 12=left padding (p-3), 16=2 splitters × 8px
+  )
   const [watchW,  setWatchW]  = useState(176)
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setVisible(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
+
+  useEffect(() => {
+    if (initialQuery && !initialQueryFired.current) {
+      initialQueryFired.current = true
+      handleChatSend(initialQuery)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   async function fetchCandles(symbol: string) {
     try {
@@ -158,22 +181,27 @@ export default function Home() {
   const suggestions = getSuggestions(selectedSymbol, symbolOrder)
 
   return (
-    <div className="h-screen flex flex-col bg-gray-100 dark:bg-gray-900">
+    <div className={`h-screen flex flex-col bg-gray-100 dark:bg-gray-900 transition-all duration-500 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"}`}>
       {/* Header */}
-      <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center px-6">
-        <div className="flex-1" />
-        <h1 className="text-base font-semibold text-gray-800 dark:text-gray-100 tracking-tight">
-          Stock Analyzer
-        </h1>
-        <div className="flex-1 flex justify-end">
-          <button
-            onClick={toggle}
-            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+      <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
+            <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
+          </div>
+          <h1
+            className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent"
+            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
           >
-            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-          </button>
+            Stock Analyzer
+          </h1>
         </div>
+        <button
+          onClick={toggle}
+          title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        >
+          {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+        </button>
       </header>
 
       {/* Four-column resizable main */}

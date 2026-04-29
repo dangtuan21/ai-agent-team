@@ -37,10 +37,17 @@ export default function Dashboard() {
 
   const recentQueries = useMemo<QueryRow[]>(() => {
     const historical = historicalList?.data ?? []
-    const sseIds = new Set(recentFromSSE.map((q) => q.id))
-    const deduped = historical.filter((q) => !sseIds.has(q.id))
-    return [...recentFromSSE, ...deduped].slice(0, 50)
-  }, [recentFromSSE, historicalList])
+    const runningIds = new Set(runningQueries.map((q) => q.id))
+    const seen = new Set<string>()
+    const merged: QueryRow[] = []
+    for (const q of [...recentFromSSE, ...historical]) {
+      if (!seen.has(q.id) && !runningIds.has(q.id)) {
+        seen.add(q.id)
+        merged.push(q)
+      }
+    }
+    return merged.sort((a, b) => b.started_at - a.started_at).slice(0, 50)
+  }, [recentFromSSE, historicalList, runningQueries])
 
   const effectiveId =
     selectedId ??

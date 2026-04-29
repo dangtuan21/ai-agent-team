@@ -119,7 +119,10 @@ export function useSSE(): SSEState {
               ended_at: event.ts,
               duration_ms: event.duration_ms,
             }
-            setRecent((r) => [row, ...r].slice(0, 50))
+            setRecent((r) => {
+              if (r.some((x) => x.id === row.id)) return r
+              return [row, ...r].slice(0, 50)
+            })
 
             const next = new Map(prev)
             next.delete(event.query_id)

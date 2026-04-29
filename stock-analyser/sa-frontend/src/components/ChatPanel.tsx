@@ -79,7 +79,7 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
             <div className="flex-1 min-w-0 pt-0.5">
               {m.loading ? (
                 <span className="text-sm text-gray-800 dark:text-gray-200"><LoadingDots /></span>
-              ) : m.role === "assistant" ? (
+              ) : m.role === "ai" ? (
                 <div className="prose prose-sm dark:prose-invert max-w-none text-gray-800 dark:text-gray-200 prose-strong:text-gray-900 dark:prose-strong:text-gray-100 prose-ul:pl-4 prose-ol:pl-4">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.text}</ReactMarkdown>
                 </div>
