@@ -1,0 +1,18 @@
+[Unit]
+Description=SA-AI Stock Analyzer Backend
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/stock-analyser/sa-ai
+Environment=PYTHONPATH=src
+EnvironmentFile=/home/ubuntu/stock-analyser/sa-ai/.env
+ExecStart=/home/ubuntu/stock-analyser/sa-ai/venv/bin/uvicorn api:app --host 127.0.0.1 --port 5040
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
