@@ -1,7 +1,12 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { Message } from "../types"
+import ExpertSelectionModal from "./ExpertSelectionModal"
+import SessionDurationModal from "./SessionDurationModal"
+import PaymentAuthorizationModal from "./PaymentAuthorizationModal"
+import SessionTimer from "./SessionTimer"
+import SessionCompletionModal from "./SessionCompletionModal"
 
 function AIAvatar() {
   return (
@@ -47,12 +52,65 @@ interface Props {
   onSend: (query?: string) => void
 }
 
+interface Expert {
+  id: string
+  name: string
+  rating: number
+  specialization: string
+}
+
 export default function ChatPanel({ messages, input, loading, symbol, suggestions, onInputChange, onSend }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
+
+  // Expert tagging state
+  const [showExpertModal, setShowExpertModal] = useState(false)
+  const [showDurationModal, setShowDurationModal] = useState(false)
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
+  const [showCompletionModal, setShowCompletionModal] = useState(false)
+  const [selectedExpert, setSelectedExpert] = useState<Expert | null>(null)
+  const [sessionDuration, setSessionDuration] = useState(0)
+  const [sessionPrice, setSessionPrice] = useState(0)
+  const [sessionActive, setSessionActive] = useState(false)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" })
   }, [messages])
+
+  const handleSelectExpert = (expert: Expert) => {
+    setSelectedExpert(expert)
+    setShowExpertModal(false)
+    setShowDurationModal(true)
+  }
+
+  const handleSelectDuration = (minutes: number, price: number) => {
+    setSessionDuration(minutes)
+    setSessionPrice(price)
+    setShowDurationModal(false)
+    setShowPaymentModal(true)
+  }
+
+  const handleAuthorizePayment = () => {
+    setShowPaymentModal(false)
+    setSessionActive(true)
+  }
+
+  const handleEndSession = () => {
+    setSessionActive(false)
+    setShowCompletionModal(true)
+  }
+
+  const handleExtendSession = (minutes: number) => {
+    setSessionDuration(prev => prev + minutes)
+    // Add price calculation logic here
+  }
+
+  const handleSubmitCompletion = (rating: number, decision: 'pay' | 'no-pay') => {
+    setShowCompletionModal(false)
+    setSelectedExpert(null)
+    setSessionDuration(0)
+    setSessionPrice(0)
+    // Handle payment/refund logic here
+  }
 
   return (
     <div className="w-full h-full bg-white dark:bg-gray-950 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 flex flex-col">
@@ -116,19 +174,72 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && onSend()}
-          disabled={loading}
+          disabled={loading || sessionActive}
           className="flex-1 text-sm bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-1.5 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 disabled:opacity-50 transition-colors"
         />
         <button
           onClick={() => onSend()}
-          disabled={!input.trim() || loading}
+          disabled={!input.trim() || loading || sessionActive}
           className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white rounded-lg transition-colors"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
           </svg>
         </button>
+        {!sessionActive && (
+          <button
+            onClick={() => setShowExpertModal(true)}
+            disabled={loading}
+            className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white rounded-lg transition-colors"
+            title="Tag an Expert"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </button>
+        )}
       </div>
+
+      {/* Session Timer */}
+      {sessionActive && selectedExpert && (
+        <div className="shrink-0 px-3 py-2 border-t border-gray-100 dark:border-gray-800">
+          <SessionTimer
+            expert={selectedExpert}
+            duration={sessionDuration}
+            onExtend={handleExtendSession}
+            onEndSession={handleEndSession}
+          />
+        </div>
+      )}
+
+      {/* Modals */}
+      <ExpertSelectionModal
+        isOpen={showExpertModal}
+        onClose={() => setShowExpertModal(false)}
+        onSelectExpert={handleSelectExpert}
+      />
+      <SessionDurationModal
+        isOpen={showDurationModal}
+        onClose={() => setShowDurationModal(false)}
+        expert={selectedExpert}
+        onSelectDuration={handleSelectDuration}
+      />
+      <PaymentAuthorizationModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        expert={selectedExpert}
+        duration={sessionDuration}
+        price={sessionPrice}
+        onAuthorize={handleAuthorizePayment}
+      />
+      <SessionCompletionModal
+        isOpen={showCompletionModal}
+        onClose={() => setShowCompletionModal(false)}
+        expert={selectedExpert}
+        duration={sessionDuration}
+        price={sessionPrice}
+        onSubmit={handleSubmitCompletion}
+      />
     </div>
   )
 }
