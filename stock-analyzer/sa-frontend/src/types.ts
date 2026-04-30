@@ -54,3 +54,10 @@ export type Analysis = {
   news?: NewsArticle[]
   sentiment?: { score?: number; signal?: string }
 }
+
+export type ChatSession = {
+  id: string
+  timestamp: number
+  messages: Message[]
+  userEmail?: string
+}

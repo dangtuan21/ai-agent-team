@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react"
 import { useTheme } from "../hooks/useTheme"
+import { useChatHistory } from "../hooks/useChatHistory"
 import ChatPanel from "../components/ChatPanel"
 import SymbolList from "../components/SymbolList"
 import SymbolDetail from "../components/SymbolDetail"
@@ -81,6 +82,16 @@ interface Props {
 
 export default function Home({ initialQuery }: Props) {
   const { theme, toggle } = useTheme()
+  const {
+    currentSession,
+    currentSessionId,
+    createSession,
+    updateSession,
+    deleteSession,
+    loadSession,
+    clearAllSessions
+  } = useChatHistory()
+  
   const [messages, setMessages] = useState<Message[]>([])
   const [chatInput, setChatInput] = useState("")
   const [analyses, setAnalyses] = useState<Record<string, Analysis>>({})
@@ -105,13 +116,23 @@ export default function Home({ initialQuery }: Props) {
     return () => cancelAnimationFrame(id)
   }, [])
 
+  // Load current session messages on mount (only if no initialQuery)
   useEffect(() => {
-    if (initialQuery && !initialQueryFired.current) {
+    if (!initialQuery) {
+      if (currentSession) {
+        setMessages(currentSession.messages)
+      } else {
+        setMessages([])
+      }
+    }
+  }, [currentSession, initialQuery])
+
+  useEffect(() => {
+    if (initialQuery && !initialQueryFired.current && visible) {
       initialQueryFired.current = true
       handleChatSend(initialQuery)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [initialQuery, visible])
 
   async function fetchCandles(symbol: string) {
     try {
@@ -139,17 +160,25 @@ export default function Home({ initialQuery }: Props) {
         const text = raw.includes("429") || raw.toLowerCase().includes("rate limit")
           ? "Rate limit reached (free tier). Wait 60s and try again."
           : raw
-        setMessages(prev => prev.map(m => m.id === aiMessageId ? { ...m, text, loading: false } : m))
+        setMessages(prev => {
+          const updated = prev.map(m => m.id === aiMessageId ? { ...m, text, loading: false } : m)
+          if (currentSessionId) updateSession(currentSessionId, updated)
+          return updated
+        })
         return
       }
       const data = await res.json()
       const { symbol, recommendation, price, change_pct, volume, technicals, fundamentals, news, sentiment } = data
 
-      setMessages(prev => prev.map(m =>
-        m.id === aiMessageId
-          ? { ...m, text: `Analysis complete for ${symbol}. ${extractSummary(recommendation)}`, loading: false }
-          : m
-      ))
+      setMessages(prev => {
+        const updated = prev.map(m =>
+          m.id === aiMessageId
+            ? { ...m, text: `Analysis complete for ${symbol}. ${extractSummary(recommendation)}`, loading: false }
+            : m
+        )
+        if (currentSessionId) updateSession(currentSessionId, updated)
+        return updated
+      })
       setAnalyses(prev => ({
         ...prev,
         [symbol]: { symbol, recommendation, price, change_pct, volume, technicals, fundamentals, news, sentiment },
@@ -159,7 +188,11 @@ export default function Home({ initialQuery }: Props) {
       fetchCandles(symbol)
     } catch (e: unknown) {
       const text = e instanceof Error ? e.message : "Network error — is the sa-ai server running?"
-      setMessages(prev => prev.map(m => m.id === aiMessageId ? { ...m, text, loading: false } : m))
+      setMessages(prev => {
+        const updated = prev.map(m => m.id === aiMessageId ? { ...m, text, loading: false } : m)
+        if (currentSessionId) updateSession(currentSessionId, updated)
+        return updated
+      })
     } finally {
       setIsLoading(false)
     }
@@ -168,13 +201,25 @@ export default function Home({ initialQuery }: Props) {
   function handleChatSend(query?: string) {
     const q = (query ?? chatInput).trim()
     if (!q || isLoading) return
+    
+    // Create a new session if none exists
+    if (!currentSessionId) {
+      createSession()
+    }
+    
     const aiId = `ai-${Date.now()}`
-    setMessages(prev => [
-      ...prev,
+    const newMessages: Message[] = [
+      ...messages,
       { id: `u-${Date.now()}`, role: "user", text: q },
       { id: aiId, role: "ai", text: "Analyzing...", loading: true },
-    ])
+    ]
+    setMessages(newMessages)
     setChatInput("")
+    
+    if (currentSessionId) {
+      updateSession(currentSessionId, newMessages)
+    }
+    
     runAnalysis(q, aiId)
   }
 

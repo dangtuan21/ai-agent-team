@@ -67,6 +67,7 @@ If ports 6040, 5040, 2040, or 3040 are already in use, modify the port mappings 
 - Real-time stock data and charts
 - Watchlist management
 - Natural language queries about stocks
+- **Chat Session Persistence**: Chat history is automatically saved to localStorage and restored on page refresh
 
 ### Expert Tagging (New)
 
