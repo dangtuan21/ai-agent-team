@@ -1,15 +1,19 @@
-import Database from "better-sqlite3";
-import path from "path";
-import { applySchema } from "./schema";
+import mongoose from "mongoose";
+import { connectToMongoDB } from "./mongodb";
 
-const DB_PATH = path.resolve(__dirname, "../../apm.db");
+let _connected: boolean = false;
 
-let _db: Database.Database | null = null;
-
-export function getDb(): Database.Database {
-  if (!_db) {
-    _db = new Database(DB_PATH);
-    applySchema(_db);
+export async function getDb(): Promise<typeof mongoose> {
+  if (!_connected) {
+    await connectToMongoDB();
+    _connected = true;
   }
-  return _db;
+  return mongoose;
+}
+
+export async function closeDb(): Promise<void> {
+  if (_connected) {
+    await mongoose.disconnect();
+    _connected = false;
+  }
 }

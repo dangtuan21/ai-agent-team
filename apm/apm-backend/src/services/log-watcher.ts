@@ -55,11 +55,10 @@ export function startLogWatcher(logPath: string): void {
 
       const events = processLine(trimmed, saAiConfig, state)
       for (const evt of events) {
-        try {
-          ingestEvent(evt as AnyEvent)
-        } catch (err) {
+        // Fire and forget - don't await to avoid blocking log processing
+        ingestEvent(evt as AnyEvent).catch((err) => {
           console.error("[log-watcher] ingest error:", err)
-        }
+        })
       }
     }
   })

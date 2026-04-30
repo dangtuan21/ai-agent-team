@@ -1,6 +1,5 @@
 import { v4 as uuid } from "uuid";
-import type { Database } from "better-sqlite3";
-import { getDb } from "../db/client";
+import { Query, AgentRun, ToolCall, LlmCall } from "../db/schema";
 import { broadcast } from "./sse";
 import type {
   AnyEvent,
@@ -11,18 +10,16 @@ import type {
   LLMCallEvent,
 } from "../types";
 
-export function ingestEvent(event: AnyEvent): void {
-  const db = getDb();
-
+export async function ingestEvent(event: AnyEvent): Promise<void> {
   // Ensure parent query row always exists before any child insert
-  ensureQuery(db, event.query_id, event.ts);
+  await ensureQuery(event.query_id, event.ts);
 
   switch (event.type) {
-    case "query_start":  handleQueryStart(db, event);  break;
-    case "query_end":    handleQueryEnd(db, event);    break;
-    case "agent_update": handleAgentUpdate(db, event); break;
-    case "tool_call":    handleToolCall(db, event);    break;
-    case "llm_call":     handleLLMCall(db, event);     break;
+    case "query_start":  await handleQueryStart(event);  break;
+    case "query_end":    await handleQueryEnd(event);    break;
+    case "agent_update": await handleAgentUpdate(event); break;
+    case "tool_call":    await handleToolCall(event);    break;
+    case "llm_call":     await handleLLMCall(event);     break;
   }
 
   broadcast(event);
@@ -30,81 +27,95 @@ export function ingestEvent(event: AnyEvent): void {
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
-function ensureQuery(db: Database, query_id: string, ts: number): void {
-  db.prepare(`
-    INSERT OR IGNORE INTO queries (id, query_text, symbol, status, started_at)
-    VALUES (?, '', NULL, 'running', ?)
-  `).run(query_id, ts);
+async function ensureQuery(query_id: string, ts: number): Promise<void> {
+  await Query.updateOne(
+    { id: query_id },
+    { $setOnInsert: { id: query_id, queryText: "", symbol: null, status: "running", startedAt: new Date(ts) } },
+    { upsert: true }
+  );
 }
 
-function handleQueryStart(db: Database, e: QueryStartEvent): void {
-  db.prepare(`
-    UPDATE queries SET query_text = ?, symbol = ? WHERE id = ?
-  `).run(e.query_text, e.symbol ?? null, e.query_id);
+async function handleQueryStart(e: QueryStartEvent): Promise<void> {
+  await Query.updateOne(
+    { id: e.query_id },
+    { $set: { queryText: e.query_text, symbol: e.symbol ?? null } }
+  );
 }
 
-function handleQueryEnd(db: Database, e: QueryEndEvent): void {
-  db.prepare(`
-    UPDATE queries
-    SET status = ?, ended_at = ?, duration_ms = ?,
-        symbol = COALESCE(symbol, ?)
-    WHERE id = ?
-  `).run(e.status, e.ts, e.duration_ms, (e as unknown as Record<string, unknown>)["symbol"] ?? null, e.query_id);
+async function handleQueryEnd(e: QueryEndEvent): Promise<void> {
+  await Query.updateOne(
+    { id: e.query_id },
+    {
+      $set: {
+        status: e.status,
+        endedAt: new Date(e.ts),
+        durationMs: e.duration_ms
+      }
+    }
+  );
 }
 
-function handleAgentUpdate(db: Database, e: AgentUpdateEvent): void {
-  const existing = db.prepare(
-    `SELECT id FROM agent_runs WHERE query_id = ? AND agent_name = ?`
-  ).get(e.query_id, e.agent) as { id: string } | undefined;
+async function handleAgentUpdate(e: AgentUpdateEvent): Promise<void> {
+  const existing = await AgentRun.findOne({ queryId: e.query_id, agentName: e.agent });
 
   if (!existing) {
-    db.prepare(`
-      INSERT INTO agent_runs (id, query_id, agent_name, status, started_at)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(uuid(), e.query_id, e.agent, e.status, e.ts);
+    await AgentRun.create({
+      id: uuid(),
+      queryId: e.query_id,
+      agentName: e.agent,
+      status: e.status,
+      startedAt: new Date(e.ts)
+    });
     return;
   }
 
   const terminal = ["done", "timeout", "error"].includes(e.status);
-  db.prepare(`
-    UPDATE agent_runs SET
-      status        = ?,
-      ended_at      = CASE WHEN ? THEN ? ELSE ended_at END,
-      duration_ms   = COALESCE(?, duration_ms),
-      input_tokens  = input_tokens  + COALESCE(?, 0),
-      output_tokens = output_tokens + COALESCE(?, 0),
-      llm_iters     = COALESCE(?, llm_iters),
-      error_msg     = COALESCE(?, error_msg)
-    WHERE query_id = ? AND agent_name = ?
-  `).run(
-    e.status,
-    terminal ? 1 : 0, e.ts,
-    e.duration_ms ?? null,
-    e.input_tokens ?? null,
-    e.output_tokens ?? null,
-    e.iterations ?? null,
-    e.error ?? null,
-    e.query_id, e.agent,
+  const updateData: any = {
+    status: e.status,
+    inputTokens: (existing.inputTokens || 0) + (e.input_tokens || 0),
+    outputTokens: (existing.outputTokens || 0) + (e.output_tokens || 0),
+    llmIters: e.iterations || existing.llmIters
+  };
+
+  if (terminal) {
+    updateData.endedAt = new Date(e.ts);
+    updateData.durationMs = e.duration_ms;
+  }
+
+  if (e.error) {
+    updateData.errorMsg = e.error;
+  }
+
+  await AgentRun.updateOne(
+    { queryId: e.query_id, agentName: e.agent },
+    { $set: updateData }
   );
 }
 
-function handleToolCall(db: Database, e: ToolCallEvent): void {
-  db.prepare(`
-    INSERT INTO tool_calls (id, query_id, agent_name, tool_name, duration_ms, success, error_msg, called_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    uuid(), e.query_id, e.agent, e.tool,
-    e.duration_ms, e.success ? 1 : 0, e.error ?? null, e.ts,
-  );
+async function handleToolCall(e: ToolCallEvent): Promise<void> {
+  await ToolCall.create({
+    id: uuid(),
+    queryId: e.query_id,
+    agentName: e.agent,
+    toolName: e.tool,
+    durationMs: e.duration_ms,
+    success: e.success,
+    errorMsg: e.error ?? null,
+    calledAt: new Date(e.ts)
+  });
 }
 
-function handleLLMCall(db: Database, e: LLMCallEvent): void {
-  db.prepare(`
-    INSERT INTO llm_calls (id, query_id, agent_name, model, iteration, input_tokens, output_tokens, duration_ms, finish_reason, called_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    uuid(), e.query_id, e.agent, e.model,
-    e.iteration, e.input_tokens, e.output_tokens,
-    e.duration_ms, e.finish_reason, e.ts,
-  );
+async function handleLLMCall(e: LLMCallEvent): Promise<void> {
+  await LlmCall.create({
+    id: uuid(),
+    queryId: e.query_id,
+    agentName: e.agent,
+    model: e.model,
+    iteration: e.iteration,
+    inputTokens: e.input_tokens,
+    outputTokens: e.output_tokens,
+    durationMs: e.duration_ms,
+    finishReason: e.finish_reason,
+    calledAt: new Date(e.ts)
+  });
 }

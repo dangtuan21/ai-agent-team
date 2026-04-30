@@ -1,3 +1,4 @@
+import { Query, AgentRun, ToolCall } from "../db/schema";
 import { getDb } from "../db/client";
 
 function p95(values: number[]): number {
@@ -7,53 +8,51 @@ function p95(values: number[]): number {
   return sorted[Math.max(0, idx)];
 }
 
-export function getOverview() {
-  const db = getDb();
+export async function getOverview() {
+  await getDb();
 
-  const totals = db.prepare(`
-    SELECT
-      COUNT(*)                                       AS total_queries,
-      COUNT(CASE WHEN status = 'ok'    THEN 1 END)  AS successful,
-      COUNT(CASE WHEN status = 'error' THEN 1 END)  AS failed,
-      COUNT(CASE WHEN status = 'running' THEN 1 END) AS running,
-      ROUND(AVG(CASE WHEN status != 'running' THEN duration_ms END), 0) AS avg_duration_ms
-    FROM queries
-  `).get() as Record<string, number>;
+  const totalQueries = await Query.countDocuments();
+  const successful = await Query.countDocuments({ status: "ok" });
+  const failed = await Query.countDocuments({ status: "error" });
+  const running = await Query.countDocuments({ status: "running" });
 
-  const tokens = db.prepare(`
-    SELECT
-      COALESCE(SUM(input_tokens), 0)  AS total_input_tokens,
-      COALESCE(SUM(output_tokens), 0) AS total_output_tokens
-    FROM agent_runs
-  `).get() as Record<string, number>;
+  const completedQueries = await Query.find({ status: { $ne: "running" } }).select("durationMs").lean();
+  const avgDuration = completedQueries.length > 0
+    ? Math.round(completedQueries.reduce((sum: number, q: any) => sum + (q.durationMs || 0), 0) / completedQueries.length)
+    : 0;
 
-  return { ...totals, ...tokens };
+  const agentRuns = await AgentRun.find().select("inputTokens outputTokens").lean();
+  const totalInputTokens = agentRuns.reduce((sum: number, r: any) => sum + (r.inputTokens || 0), 0);
+  const totalOutputTokens = agentRuns.reduce((sum: number, r: any) => sum + (r.outputTokens || 0), 0);
+
+  return {
+    total_queries: totalQueries,
+    successful,
+    failed,
+    running,
+    avg_duration_ms: avgDuration,
+    total_input_tokens: totalInputTokens,
+    total_output_tokens: totalOutputTokens
+  };
 }
 
-export function getAgentStats() {
-  const db = getDb();
+export async function getAgentStats() {
+  await getDb();
 
   const agents = ["market_data", "technical", "fundamental", "sentiment", "risk"];
 
-  return agents.map((agent) => {
-    const rows = db.prepare(`
-      SELECT duration_ms, status, input_tokens, output_tokens
-      FROM agent_runs
-      WHERE agent_name = ? AND status != 'pending'
-    `).all(agent) as Array<{
-      duration_ms: number | null;
-      status: string;
-      input_tokens: number;
-      output_tokens: number;
-    }>;
+  return Promise.all(agents.map(async (agent) => {
+    const rows = await AgentRun.find({ agentName: agent, status: { $ne: "pending" } })
+      .select("durationMs status inputTokens outputTokens")
+      .lean();
 
-    const finished = rows.filter((r) => r.duration_ms !== null);
-    const durations = finished.map((r) => r.duration_ms as number);
-    const successful = rows.filter((r) => r.status === "done").length;
-    const totalTokens = rows.reduce((s, r) => s + r.input_tokens + r.output_tokens, 0);
+    const finished = rows.filter((r: any) => r.durationMs !== null);
+    const durations = finished.map((r: any) => r.durationMs as number);
+    const successful = rows.filter((r: any) => r.status === "done").length;
+    const totalTokens = rows.reduce((s: number, r: any) => s + (r.inputTokens || 0) + (r.outputTokens || 0), 0);
 
     const avg = durations.length
-      ? Math.round(durations.reduce((s, v) => s + v, 0) / durations.length)
+      ? Math.round(durations.reduce((s: number, v: number) => s + v, 0) / durations.length)
       : 0;
 
     return {
@@ -64,40 +63,30 @@ export function getAgentStats() {
       success_rate: rows.length ? Math.round((successful / rows.length) * 1000) / 10 : 0,
       avg_tokens: rows.length ? Math.round(totalTokens / rows.length) : 0,
     };
-  });
+  }));
 }
 
-export function getToolStats() {
-  const db = getDb();
+export async function getToolStats() {
+  await getDb();
 
-  const rows = db.prepare(`
-    SELECT
-      tool_name,
-      COUNT(*)                                      AS total_calls,
-      COUNT(CASE WHEN success = 1 THEN 1 END)       AS successful,
-      ROUND(AVG(duration_ms), 0)                    AS avg_duration_ms
-    FROM tool_calls
-    GROUP BY tool_name
-    ORDER BY total_calls DESC
-  `).all() as Array<{
-    tool_name: string;
-    total_calls: number;
-    successful: number;
-    avg_duration_ms: number;
-  }>;
+  const toolNames = await ToolCall.distinct("toolName");
 
-  // Compute p95 per tool in JS
-  return rows.map((row) => {
-    const durations = (db.prepare(
-      `SELECT duration_ms FROM tool_calls WHERE tool_name = ? AND duration_ms IS NOT NULL`
-    ).all(row.tool_name) as Array<{ duration_ms: number }>).map((r) => r.duration_ms);
+  return Promise.all(toolNames.map(async (toolName: string) => {
+    const toolCalls = await ToolCall.find({ toolName }).select("durationMs success").lean();
+    const totalCalls = toolCalls.length;
+    const successful = toolCalls.filter((t: any) => t.success).length;
+    const durations = toolCalls.filter((t: any) => t.durationMs !== null).map((t: any) => t.durationMs as number);
+    const avgDuration = durations.length > 0
+      ? Math.round(durations.reduce((sum: number, d: number) => sum + d, 0) / durations.length)
+      : 0;
 
     return {
-      ...row,
-      error_rate: row.total_calls
-        ? Math.round(((row.total_calls - row.successful) / row.total_calls) * 1000) / 10
-        : 0,
+      tool_name: toolName,
+      total_calls: totalCalls,
+      successful,
+      avg_duration_ms: avgDuration,
+      error_rate: totalCalls ? Math.round(((totalCalls - successful) / totalCalls) * 1000) / 10 : 0,
       p95_duration_ms: p95(durations),
     };
-  });
+  })).then((stats) => stats.sort((a: any, b: any) => b.total_calls - a.total_calls));
 }

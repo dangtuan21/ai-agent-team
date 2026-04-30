@@ -7,7 +7,7 @@ const router = Router();
 const VALID_TYPES = new Set(["query_start", "query_end", "agent_update", "tool_call", "llm_call"]);
 
 // POST /api/events — accepts a single event or an array of events from sa-ai
-router.post("/", (req: Request, res: Response) => {
+router.post("/", async (req: Request, res: Response) => {
   const body = req.body;
   const events: AnyEvent[] = Array.isArray(body) ? body : [body];
 
@@ -23,7 +23,7 @@ router.post("/", (req: Request, res: Response) => {
       continue;
     }
     try {
-      ingestEvent(event);
+      await ingestEvent(event);
     } catch (err) {
       errors.push(`Failed to ingest ${event.type}: ${err}`);
     }

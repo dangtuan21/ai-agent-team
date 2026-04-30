@@ -1,61 +1,77 @@
-import type { Database } from "better-sqlite3";
+import mongoose, { Schema, Model } from "mongoose";
 
-export function applySchema(db: Database): void {
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
+// Query schema
+const querySchema = new Schema({
+  id: { type: String, required: true, unique: true },
+  queryText: { type: String, required: true },
+  symbol: String,
+  status: { type: String, required: true, default: "running" },
+  startedAt: { type: Date, required: true },
+  endedAt: Date,
+  durationMs: Number
+}, { 
+  timestamps: true,
+  collection: "queries"
+});
 
-    CREATE TABLE IF NOT EXISTS queries (
-      id          TEXT PRIMARY KEY,
-      query_text  TEXT NOT NULL,
-      symbol      TEXT,
-      status      TEXT NOT NULL DEFAULT 'running',
-      started_at  INTEGER NOT NULL,
-      ended_at    INTEGER,
-      duration_ms INTEGER
-    );
+// Agent run schema
+const agentRunSchema = new Schema({
+  id: { type: String, required: true, unique: true },
+  queryId: { type: String, required: true, ref: "Query" },
+  agentName: { type: String, required: true },
+  status: { type: String, required: true, default: "pending" },
+  startedAt: Date,
+  endedAt: Date,
+  durationMs: Number,
+  llmIters: { type: Number, default: 0 },
+  inputTokens: { type: Number, default: 0 },
+  outputTokens: { type: Number, default: 0 },
+  errorMsg: String
+}, {
+  timestamps: true,
+  collection: "agent_runs"
+});
 
-    CREATE TABLE IF NOT EXISTS agent_runs (
-      id            TEXT PRIMARY KEY,
-      query_id      TEXT NOT NULL REFERENCES queries(id),
-      agent_name    TEXT NOT NULL,
-      status        TEXT NOT NULL DEFAULT 'pending',
-      started_at    INTEGER,
-      ended_at      INTEGER,
-      duration_ms   INTEGER,
-      llm_iters     INTEGER NOT NULL DEFAULT 0,
-      input_tokens  INTEGER NOT NULL DEFAULT 0,
-      output_tokens INTEGER NOT NULL DEFAULT 0,
-      error_msg     TEXT
-    );
+// Tool call schema
+const toolCallSchema = new Schema({
+  id: { type: String, required: true, unique: true },
+  queryId: { type: String, required: true, ref: "Query" },
+  agentName: { type: String, required: true },
+  toolName: { type: String, required: true },
+  durationMs: Number,
+  success: { type: Boolean, required: true },
+  errorMsg: String,
+  calledAt: { type: Date, required: true }
+}, {
+  timestamps: true,
+  collection: "tool_calls"
+});
 
-    CREATE TABLE IF NOT EXISTS tool_calls (
-      id          TEXT PRIMARY KEY,
-      query_id    TEXT NOT NULL REFERENCES queries(id),
-      agent_name  TEXT NOT NULL,
-      tool_name   TEXT NOT NULL,
-      duration_ms INTEGER,
-      success     INTEGER NOT NULL,
-      error_msg   TEXT,
-      called_at   INTEGER NOT NULL
-    );
+// LLM call schema
+const llmCallSchema = new Schema({
+  id: { type: String, required: true, unique: true },
+  queryId: { type: String, required: true, ref: "Query" },
+  agentName: { type: String, required: true },
+  model: { type: String, required: true },
+  iteration: Number,
+  inputTokens: Number,
+  outputTokens: Number,
+  durationMs: Number,
+  finishReason: String,
+  calledAt: { type: Date, required: true }
+}, {
+  timestamps: true,
+  collection: "llm_calls"
+});
 
-    CREATE TABLE IF NOT EXISTS llm_calls (
-      id            TEXT PRIMARY KEY,
-      query_id      TEXT NOT NULL,
-      agent_name    TEXT NOT NULL,
-      model         TEXT NOT NULL,
-      iteration     INTEGER,
-      input_tokens  INTEGER,
-      output_tokens INTEGER,
-      duration_ms   INTEGER,
-      finish_reason TEXT,
-      called_at     INTEGER NOT NULL
-    );
+// Create indexes
+querySchema.index({ startedAt: -1 });
+agentRunSchema.index({ queryId: 1 });
+toolCallSchema.index({ queryId: 1 });
+llmCallSchema.index({ queryId: 1 });
 
-    CREATE INDEX IF NOT EXISTS idx_agent_runs_query ON agent_runs(query_id);
-    CREATE INDEX IF NOT EXISTS idx_tool_calls_query ON tool_calls(query_id);
-    CREATE INDEX IF NOT EXISTS idx_llm_calls_query  ON llm_calls(query_id);
-    CREATE INDEX IF NOT EXISTS idx_queries_started  ON queries(started_at DESC);
-  `);
-}
+// Export models
+export const Query: Model<any> = mongoose.models.Query || mongoose.model("Query", querySchema);
+export const AgentRun: Model<any> = mongoose.models.AgentRun || mongoose.model("AgentRun", agentRunSchema);
+export const ToolCall: Model<any> = mongoose.models.ToolCall || mongoose.model("ToolCall", toolCallSchema);
+export const LlmCall: Model<any> = mongoose.models.LlmCall || mongoose.model("LlmCall", llmCallSchema);

@@ -1,49 +1,59 @@
 import { Router, Request, Response } from "express";
+import { Query, AgentRun, ToolCall, LlmCall } from "../db/schema";
 import { getDb } from "../db/client";
-import type { QueryRow, AgentRunRow, ToolCallRow, LLMCallRow } from "../types";
 
 const router = Router();
 
 // GET /api/queries?page=1&limit=20&symbol=AAPL&status=ok
-router.get("/", (req: Request, res: Response) => {
-  const page   = Math.max(1, parseInt(req.query.page   as string) || 1);
-  const limit  = Math.min(100, parseInt(req.query.limit as string) || 20);
-  const offset = (page - 1) * limit;
-  const symbol = req.query.symbol as string | undefined;
-  const status = req.query.status as string | undefined;
+router.get("/", async (req: Request, res: Response) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page as string) || 1);
+    const limit = Math.min(100, parseInt(req.query.limit as string) || 20);
+    const offset = (page - 1) * limit;
+    const symbol = req.query.symbol as string | undefined;
+    const status = req.query.status as string | undefined;
 
-  const db = getDb();
+    await getDb(); // Ensure MongoDB connection
 
-  let where = "WHERE 1=1";
-  const params: (string | number)[] = [];
+    const filter: any = {};
+    if (symbol) filter.symbol = symbol.toUpperCase();
+    if (status) filter.status = status;
 
-  if (symbol) { where += " AND symbol = ?"; params.push(symbol.toUpperCase()); }
-  if (status) { where += " AND status = ?"; params.push(status); }
+    const total = await Query.countDocuments(filter);
+    const rows = await Query.find(filter)
+      .sort({ startedAt: -1 })
+      .skip(offset)
+      .limit(limit)
+      .lean();
 
-  const total = (db.prepare(`SELECT COUNT(*) AS n FROM queries ${where}`).get(...params) as { n: number }).n;
-  const rows  = db.prepare(
-    `SELECT * FROM queries ${where} ORDER BY started_at DESC LIMIT ? OFFSET ?`
-  ).all(...params, limit, offset) as QueryRow[];
-
-  res.json({ total, page, limit, data: rows });
+    res.json({ total, page, limit, data: rows });
+  } catch (error) {
+    console.error("Error fetching queries:", error);
+    res.status(500).json({ error: "Failed to fetch queries" });
+  }
 });
 
 // GET /api/queries/:id — full detail with agents, tool calls, llm calls
-router.get("/:id", (req: Request, res: Response) => {
-  const db = getDb();
-  const { id } = req.params;
+router.get("/:id", async (req: Request, res: Response) => {
+  try {
+    await getDb(); // Ensure MongoDB connection
+    const { id } = req.params;
 
-  const query = db.prepare(`SELECT * FROM queries WHERE id = ?`).get(id) as QueryRow | undefined;
-  if (!query) {
-    res.status(404).json({ error: "Query not found" });
-    return;
+    const query = await Query.findOne({ id }).lean();
+    if (!query) {
+      res.status(404).json({ error: "Query not found" });
+      return;
+    }
+
+    const agents = await AgentRun.find({ queryId: id }).sort({ startedAt: 1 }).lean();
+    const toolCalls = await ToolCall.find({ queryId: id }).sort({ calledAt: 1 }).lean();
+    const llmCalls = await LlmCall.find({ queryId: id }).sort({ calledAt: 1 }).lean();
+
+    res.json({ ...query, agents, toolCalls, llmCalls });
+  } catch (error) {
+    console.error("Error fetching query details:", error);
+    res.status(500).json({ error: "Failed to fetch query details" });
   }
-
-  const agents     = db.prepare(`SELECT * FROM agent_runs  WHERE query_id = ? ORDER BY started_at ASC`).all(id) as AgentRunRow[];
-  const tool_calls = db.prepare(`SELECT * FROM tool_calls  WHERE query_id = ? ORDER BY called_at  ASC`).all(id) as ToolCallRow[];
-  const llm_calls  = db.prepare(`SELECT * FROM llm_calls   WHERE query_id = ? ORDER BY called_at  ASC`).all(id) as LLMCallRow[];
-
-  res.json({ ...query, agents, tool_calls, llm_calls });
 });
 
 export default router;
