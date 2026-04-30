@@ -68,13 +68,13 @@ function RecentItem({
         {ok ? "✓" : "✗"}
       </span>
       <div className="flex-1 min-w-0">
-        <div className="text-gray-700 dark:text-gray-300 text-xs truncate leading-snug">{query.query_text}</div>
+        <div className="text-gray-700 dark:text-gray-300 text-xs truncate leading-snug">{query.queryText}</div>
         <div className="flex items-center gap-2 mt-0.5">
           {query.symbol && (
             <span className="text-gray-400 dark:text-gray-600 text-xs">{query.symbol}</span>
           )}
-          <span className="text-gray-400 dark:text-gray-600 text-xs">{fmtDur(query.duration_ms)}</span>
-          <span className="text-gray-400 dark:text-gray-700 text-xs ml-auto">{fmtTime(query.started_at)}</span>
+          <span className="text-gray-400 dark:text-gray-600 text-xs">{fmtDur(query.durationMs)}</span>
+          <span className="text-gray-400 dark:text-gray-700 text-xs ml-auto">{fmtTime(query.startedAt)}</span>
         </div>
       </div>
     </button>

@@ -46,12 +46,12 @@ function AgentTable({ agents }: { agents: AgentRunRow[] }) {
         <tbody className="divide-y divide-gray-800/50">
           {agents.map((a) => (
             <tr key={a.id} className="hover:bg-gray-900/50">
-              <td className="py-2 pr-4 text-gray-200">{a.agent_name}</td>
+              <td className="py-2 pr-4 text-gray-200">{a.agentName}</td>
               <td className="py-2 pr-4"><StatusBadge status={a.status} /></td>
-              <td className="py-2 pr-4 text-right text-gray-400">{fmtDur(a.duration_ms)}</td>
-              <td className="py-2 pr-4 text-right text-gray-400">{a.llm_iters}</td>
-              <td className="py-2 pr-4 text-right text-gray-400">{a.input_tokens?.toLocaleString() ?? "—"}</td>
-              <td className="py-2 text-right text-gray-400">{a.output_tokens?.toLocaleString() ?? "—"}</td>
+              <td className="py-2 pr-4 text-right text-gray-400">{fmtDur(a.durationMs)}</td>
+              <td className="py-2 pr-4 text-right text-gray-400">{a.llmIters}</td>
+              <td className="py-2 pr-4 text-right text-gray-400">{a.inputTokens?.toLocaleString() ?? "—"}</td>
+              <td className="py-2 text-right text-gray-400">{a.outputTokens?.toLocaleString() ?? "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -78,9 +78,9 @@ function ToolTable({ toolCalls }: { toolCalls: ToolCallRow[] }) {
         <tbody className="divide-y divide-gray-800/50">
           {toolCalls.map((t, i) => (
             <tr key={i} className="hover:bg-gray-900/50">
-              <td className="py-2 pr-4 text-gray-400">{t.agent_name}</td>
-              <td className="py-2 pr-4 text-gray-200 font-mono">{t.tool_name}</td>
-              <td className="py-2 pr-4 text-right text-gray-400">{fmtDur(t.duration_ms)}</td>
+              <td className="py-2 pr-4 text-gray-400">{t.agentName}</td>
+              <td className="py-2 pr-4 text-gray-200 font-mono">{t.toolName}</td>
+              <td className="py-2 pr-4 text-right text-gray-400">{fmtDur(t.durationMs)}</td>
               <td className="py-2 text-right">
                 <span className={t.success ? "text-emerald-400" : "text-red-400"}>
                   {t.success ? "✓" : "✗"}
@@ -115,13 +115,13 @@ function LLMTable({ llmCalls }: { llmCalls: LLMCallRow[] }) {
         <tbody className="divide-y divide-gray-800/50">
           {llmCalls.map((l, i) => (
             <tr key={i} className="hover:bg-gray-900/50">
-              <td className="py-2 pr-4 text-gray-400">{l.agent_name}</td>
+              <td className="py-2 pr-4 text-gray-400">{l.agentName}</td>
               <td className="py-2 pr-4 text-gray-300 font-mono text-xs">{l.model}</td>
               <td className="py-2 pr-4 text-right text-gray-500">{l.iteration}</td>
-              <td className="py-2 pr-4 text-right text-gray-400">{l.input_tokens?.toLocaleString() ?? "—"}</td>
-              <td className="py-2 pr-4 text-right text-gray-400">{l.output_tokens?.toLocaleString() ?? "—"}</td>
-              <td className="py-2 pr-4 text-right text-gray-400">{fmtDur(l.duration_ms)}</td>
-              <td className="py-2 text-right text-gray-500 text-xs">{l.finish_reason ?? "—"}</td>
+              <td className="py-2 pr-4 text-right text-gray-400">{l.inputTokens?.toLocaleString() ?? "—"}</td>
+              <td className="py-2 pr-4 text-right text-gray-400">{l.outputTokens?.toLocaleString() ?? "—"}</td>
+              <td className="py-2 pr-4 text-right text-gray-400">{fmtDur(l.durationMs)}</td>
+              <td className="py-2 text-right text-gray-500 text-xs">{l.finishReason ?? "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -172,11 +172,11 @@ export default function QueryDetail() {
                     {data.symbol}
                   </span>
                 )}
-                <span className="text-gray-500 text-xs">{fmtTime(data.started_at)}</span>
-                <span className="text-gray-500 text-xs ml-auto">{fmtDur(data.duration_ms)}</span>
+                <span className="text-gray-500 text-xs">{fmtTime(data.startedAt)}</span>
               </div>
+              <span className="text-gray-500 text-xs ml-auto">{fmtDur(data.durationMs)}</span>
               <p className="text-gray-200 text-base leading-relaxed">
-                &ldquo;{data.query_text}&rdquo;
+                &ldquo;{data.queryText}&rdquo;
               </p>
             </div>
 

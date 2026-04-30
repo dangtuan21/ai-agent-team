@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { api } from "../api/client"
 import type {
   AnyEvent,
   LiveQuery,
-  LiveAgent,
   QueryRow,
 } from "../types"
 
@@ -38,9 +37,9 @@ export function useSSE(): SSEState {
         case "query_start": {
           setRunning((prev) => {
             const next = new Map(prev)
-            next.set(event.query_id, {
-              id: event.query_id,
-              queryText: event.query_text,
+            next.set(event.queryId, {
+              id: event.queryId,
+              queryText: event.queryText,
               symbol: event.symbol,
               startedAt: event.ts,
               agents: {},
@@ -52,34 +51,30 @@ export function useSSE(): SSEState {
 
         case "agent_update": {
           setRunning((prev) => {
-            const q = prev.get(event.query_id)
-            if (!q) return prev
             const next = new Map(prev)
-            const existing: LiveAgent = q.agents[event.agent] ?? {
-              name: event.agent,
-              status: "running",
-              startedAt: event.ts,
-              inputTokens: 0,
-              outputTokens: 0,
-              iterations: 0,
+            const query = next.get(event.queryId)
+            if (query) {
+              const agent = query.agents[event.agent] || {
+                name: event.agent,
+                status: event.status,
+                startedAt: event.ts,
+                inputTokens: 0,
+                outputTokens: 0,
+                iterations: 0,
+              }
+              const updated = {
+                ...agent,
+                status: event.status,
+                inputTokens: agent.inputTokens + (event.inputTokens || 0),
+                outputTokens: agent.outputTokens + (event.outputTokens || 0),
+                iterations: event.iterations || agent.iterations,
+                duration: event.durationMs ?? agent.duration,
+              }
+              next.set(event.queryId, {
+                ...query,
+                agents: { ...query.agents, [event.agent]: updated },
+              })
             }
-            next.set(event.query_id, {
-              ...q,
-              agents: {
-                ...q.agents,
-                [event.agent]: {
-                  ...existing,
-                  status: event.status,
-                  duration: event.duration_ms ?? existing.duration,
-                  inputTokens: event.input_tokens ?? existing.inputTokens,
-                  outputTokens: event.output_tokens ?? existing.outputTokens,
-                  iterations: event.iterations ?? existing.iterations,
-                  currentTool: event.status === "running"
-                    ? existing.currentTool
-                    : undefined,
-                },
-              },
-            })
             return next
           })
           break
@@ -87,12 +82,12 @@ export function useSSE(): SSEState {
 
         case "tool_call": {
           setRunning((prev) => {
-            const q = prev.get(event.query_id)
+            const q = prev.get(event.queryId)
             if (!q) return prev
             const existing = q.agents[event.agent]
             if (!existing) return prev
             const next = new Map(prev)
-            next.set(event.query_id, {
+            next.set(event.queryId, {
               ...q,
               agents: {
                 ...q.agents,
@@ -106,18 +101,18 @@ export function useSSE(): SSEState {
 
         case "query_end": {
           setRunning((prev) => {
-            const q = prev.get(event.query_id)
+            const q = prev.get(event.queryId)
             if (!q) return prev
 
             // Move to recent list
             const row: QueryRow = {
               id: q.id,
-              query_text: q.queryText,
+              queryText: q.queryText,
               symbol: q.symbol ?? null,
               status: event.status,
-              started_at: q.startedAt,
-              ended_at: event.ts,
-              duration_ms: event.duration_ms,
+              startedAt: q.startedAt,
+              endedAt: event.ts,
+              durationMs: event.durationMs,
             }
             setRecent((r) => {
               if (r.some((x) => x.id === row.id)) return r
@@ -125,7 +120,7 @@ export function useSSE(): SSEState {
             })
 
             const next = new Map(prev)
-            next.delete(event.query_id)
+            next.delete(event.queryId)
             return next
           })
           break

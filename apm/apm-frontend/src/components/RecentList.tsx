@@ -47,7 +47,7 @@ export default function RecentList({ queries, loading }: Props) {
 
               {/* Query text */}
               <span className="flex-1 text-gray-300 truncate group-hover:text-gray-100 transition-colors">
-                &ldquo;{q.query_text}&rdquo;
+                &ldquo;{q.queryText}&rdquo;
               </span>
 
               {/* Symbol badge */}
@@ -58,13 +58,13 @@ export default function RecentList({ queries, loading }: Props) {
               )}
 
               {/* Duration */}
-              <span className="shrink-0 text-gray-500 w-12 text-right">
-                {fmtDur(q.duration_ms)}
+              <span className="shrink-0 text-gray-500 text-xs w-16 text-right">
+                {fmtDur(q.durationMs)}
               </span>
 
               {/* Time */}
-              <span className="shrink-0 text-gray-600 w-12 text-right">
-                {fmtTime(q.started_at)}
+              <span className="shrink-0 text-gray-600 text-xs w-16 text-right">
+                {fmtTime(q.startedAt)}
               </span>
             </button>
           ))}

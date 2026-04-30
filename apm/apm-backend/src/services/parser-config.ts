@@ -43,11 +43,11 @@ export const saAiConfig: ParserConfig = {
     {
       id: "query_start",
       pattern: /Query received:\s*(.+)/,
-      extract: [{ name: "query_text", group: 1 }],
+      extract: [{ name: "queryText", group: 1 }],
       actions: [
-        { type: "generate_id", into: "query_id" },
+        { type: "generate_id", into: "queryId" },
         { type: "timer_start", name: "query", scope: "global" },
-        { type: "emit", eventType: "query_start", fields: ["query_id", "query_text", "ts"] },
+        { type: "emit", eventType: "query_start", fields: ["queryId", "queryText", "ts"] },
       ],
     },
 
@@ -81,7 +81,7 @@ export const saAiConfig: ParserConfig = {
         { type: "set",          field: "status", value: "running" },
         { type: "timer_start",  name: "agent" },
         { type: "emit", eventType: "agent_update",
-          fields: ["query_id", "agent", "status", "model", "ts"] },
+          fields: ["queryId", "agent", "status", "model", "ts"] },
       ],
     },
 
@@ -100,12 +100,12 @@ export const saAiConfig: ParserConfig = {
       id: "tokens",
       pattern: /Token usage \| input=(\d+) output=(\d+)/,
       extract: [
-        { name: "input_tokens",  group: 1, type: "number" },
-        { name: "output_tokens", group: 2, type: "number" },
+        { name: "inputTokens",  group: 1, type: "number" },
+        { name: "outputTokens", group: 2, type: "number" },
       ],
       actions: [
-        { type: "accumulate", field: "input_tokens",  into: "input_tokens" },
-        { type: "accumulate", field: "output_tokens", into: "output_tokens" },
+        { type: "accumulate", field: "inputTokens",  into: "inputTokens" },
+        { type: "accumulate", field: "outputTokens", into: "outputTokens" },
       ],
     },
 
@@ -138,9 +138,9 @@ export const saAiConfig: ParserConfig = {
       },
       actions: [
         { type: "set",       field: "success",  value: "true" },
-        { type: "timer_end", name: "tool",       into: "duration_ms" },
+        { type: "timer_end", name: "tool",       into: "durationMs" },
         { type: "emit", eventType: "tool_call",
-          fields: ["query_id", "agent", "tool", "duration_ms", "success", "ts"] },
+          fields: ["queryId", "agent", "tool", "durationMs", "success", "ts"] },
       ],
     },
 
@@ -159,10 +159,10 @@ export const saAiConfig: ParserConfig = {
       },
       actions: [
         { type: "set",       field: "status",     value: "done" },
-        { type: "timer_end", name: "agent",         into: "duration_ms" },
+        { type: "timer_end", name: "agent",         into: "durationMs" },
         { type: "emit", eventType: "agent_update",
-          fields: ["query_id", "agent", "status", "duration_ms", "iterations",
-                   "input_tokens", "output_tokens", "ts"] },
+          fields: ["queryId", "agent", "status", "durationMs", "iterations",
+                   "inputTokens", "outputTokens", "ts"] },
         { type: "session_close", key: "agent" },
       ],
     },
@@ -174,9 +174,9 @@ export const saAiConfig: ParserConfig = {
       extract: [{ name: "symbol", group: 1 }],
       actions: [
         { type: "set",       field: "status",     value: "ok" },
-        { type: "timer_end", name: "query",        into: "duration_ms", scope: "global" },
+        { type: "timer_end", name: "query",        into: "durationMs", scope: "global" },
         { type: "emit", eventType: "query_end",
-          fields: ["query_id", "symbol", "status", "duration_ms", "ts"] },
+          fields: ["queryId", "symbol", "status", "durationMs", "ts"] },
       ],
     },
   ],

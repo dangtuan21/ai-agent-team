@@ -51,12 +51,12 @@ function AgentTable({ agents }: { agents: AgentRunRow[] }) {
         <tbody className="divide-y divide-gray-100 dark:divide-gray-800/40">
           {agents.map((a) => (
             <tr key={a.id} className="hover:bg-gray-50 dark:hover:bg-gray-900/40">
-              <td className="py-1.5 pr-3 text-gray-800 dark:text-gray-200">{a.agent_name}</td>
+              <td className="py-1.5 pr-3 text-gray-800 dark:text-gray-200">{a.agentName}</td>
               <td className="py-1.5 pr-3"><StatusBadge status={a.status} /></td>
-              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{fmtDur(a.duration_ms)}</td>
-              <td className="py-1.5 pr-3 text-right text-gray-400 dark:text-gray-500">{a.llm_iters}</td>
-              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{a.input_tokens?.toLocaleString() ?? "—"}</td>
-              <td className="py-1.5 text-right text-gray-500 dark:text-gray-400">{a.output_tokens?.toLocaleString() ?? "—"}</td>
+              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{fmtDur(a.durationMs)}</td>
+              <td className="py-1.5 pr-3 text-right text-gray-400 dark:text-gray-500">{a.llmIters}</td>
+              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{a.inputTokens?.toLocaleString() ?? "—"}</td>
+              <td className="py-1.5 text-right text-gray-500 dark:text-gray-400">{a.outputTokens?.toLocaleString() ?? "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -81,9 +81,9 @@ function ToolTable({ toolCalls }: { toolCalls: ToolCallRow[] }) {
         <tbody className="divide-y divide-gray-100 dark:divide-gray-800/40">
           {toolCalls.map((t, i) => (
             <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-900/40">
-              <td className="py-1.5 pr-3 text-gray-400 dark:text-gray-500">{t.agent_name}</td>
-              <td className="py-1.5 pr-3 text-gray-800 dark:text-gray-200 font-mono">{t.tool_name}</td>
-              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{fmtDur(t.duration_ms)}</td>
+              <td className="py-1.5 pr-3 text-gray-400 dark:text-gray-500">{t.agentName}</td>
+              <td className="py-1.5 pr-3 text-gray-800 dark:text-gray-200 font-mono">{t.toolName}</td>
+              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{fmtDur(t.durationMs)}</td>
               <td className="py-1.5 text-right">
                 <span className={t.success ? "text-emerald-500 dark:text-emerald-400" : "text-red-500 dark:text-red-400"}>
                   {t.success ? "✓" : "✗"}
@@ -116,13 +116,13 @@ function LLMTable({ llmCalls }: { llmCalls: LLMCallRow[] }) {
         <tbody className="divide-y divide-gray-100 dark:divide-gray-800/40">
           {llmCalls.map((l, i) => (
             <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-900/40">
-              <td className="py-1.5 pr-3 text-gray-400 dark:text-gray-500">{l.agent_name}</td>
+              <td className="py-1.5 pr-3 text-gray-400 dark:text-gray-500">{l.agentName}</td>
               <td className="py-1.5 pr-3 text-gray-500 dark:text-gray-400 font-mono truncate max-w-[120px]">{l.model}</td>
               <td className="py-1.5 pr-3 text-right text-gray-400 dark:text-gray-600">{l.iteration}</td>
-              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{l.input_tokens?.toLocaleString() ?? "—"}</td>
-              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{l.output_tokens?.toLocaleString() ?? "—"}</td>
-              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{fmtDur(l.duration_ms)}</td>
-              <td className="py-1.5 text-right text-gray-400 dark:text-gray-600">{l.finish_reason ?? "—"}</td>
+              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{l.inputTokens?.toLocaleString() ?? "—"}</td>
+              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{l.outputTokens?.toLocaleString() ?? "—"}</td>
+              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{fmtDur(l.durationMs)}</td>
+              <td className="py-1.5 text-right text-gray-400 dark:text-gray-600">{l.finishReason ?? "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -175,11 +175,11 @@ export default function DetailPanel({ queryId }: Props) {
               {data.symbol}
             </span>
           )}
-          <span className="text-gray-400 dark:text-gray-600 text-xs">{fmtTime(data.started_at)}</span>
-          <span className="text-gray-400 dark:text-gray-600 text-xs ml-auto">{fmtDur(data.duration_ms)}</span>
+          <span className="text-gray-400 dark:text-gray-600 text-xs">{fmtTime(data.startedAt)}</span>
+          <span className="text-gray-400 dark:text-gray-600 text-xs ml-auto">{fmtDur(data.durationMs)}</span>
         </div>
         <p className="text-gray-700 dark:text-gray-200 text-sm leading-relaxed">
-          &ldquo;{data.query_text}&rdquo;
+          &ldquo;{data.queryText}&rdquo;
         </p>
       </div>
 

@@ -5,28 +5,28 @@ export type QueryStatus  = "running" | "ok" | "error"
 
 export interface QueryStartEvent {
   type: "query_start"
-  query_id: string
-  query_text: string
+  queryId: string
+  queryText: string
   symbol?: string
   ts: number
 }
 
 export interface QueryEndEvent {
   type: "query_end"
-  query_id: string
+  queryId: string
   status: "ok" | "error"
-  duration_ms: number
+  durationMs: number
   ts: number
 }
 
 export interface AgentUpdateEvent {
   type: "agent_update"
-  query_id: string
+  queryId: string
   agent: string
   status: AgentStatus
-  duration_ms?: number
-  input_tokens?: number
-  output_tokens?: number
+  durationMs?: number
+  inputTokens?: number
+  outputTokens?: number
   iterations?: number
   error?: string
   ts: number
@@ -34,24 +34,24 @@ export interface AgentUpdateEvent {
 
 export interface ToolCallEvent {
   type: "tool_call"
-  query_id: string
+  queryId: string
   agent: string
   tool: string
-  duration_ms: number
+  durationMs: number
   success: boolean
   ts: number
 }
 
 export interface LLMCallEvent {
   type: "llm_call"
-  query_id: string
+  queryId: string
   agent: string
   model: string
   iteration: number
-  input_tokens: number
-  output_tokens: number
-  duration_ms: number
-  finish_reason: string
+  inputTokens: number
+  outputTokens: number
+  durationMs: number
+  finishReason: string
   ts: number
 }
 
@@ -87,12 +87,12 @@ export interface LiveQuery {
 
 export interface QueryRow {
   id: string
-  query_text: string
+  queryText: string
   symbol: string | null
   status: QueryStatus
-  started_at: number
-  ended_at: number | null
-  duration_ms: number | null
+  startedAt: number
+  endedAt: number | null
+  durationMs: number | null
 }
 
 export interface QueryListResponse {
@@ -104,30 +104,30 @@ export interface QueryListResponse {
 
 export interface AgentRunRow {
   id: string
-  agent_name: string
+  agentName: string
   status: string
-  duration_ms: number | null
-  llm_iters: number
-  input_tokens: number
-  output_tokens: number
-  error_msg: string | null
+  durationMs: number | null
+  llmIters: number
+  inputTokens: number
+  outputTokens: number
+  errorMsg: string | null
 }
 
 export interface ToolCallRow {
-  agent_name: string
-  tool_name: string
-  duration_ms: number | null
-  success: number
+  agentName: string
+  toolName: string
+  durationMs: number | null
+  success: boolean
 }
 
 export interface LLMCallRow {
-  agent_name: string
+  agentName: string
   model: string
   iteration: number
-  input_tokens: number
-  output_tokens: number
-  duration_ms: number | null
-  finish_reason: string | null
+  inputTokens: number
+  outputTokens: number
+  durationMs: number | null
+  finishReason: string | null
 }
 
 export interface QueryDetail extends QueryRow {
@@ -137,20 +137,18 @@ export interface QueryDetail extends QueryRow {
 }
 
 export interface OverviewStats {
-  total_queries: number
+  totalQueries: number
   successful: number
   failed: number
   running: number
-  avg_duration_ms: number
-  total_input_tokens: number
-  total_output_tokens: number
+  avgDurationMs: number
+  totalInputTokens: number
+  totalOutputTokens: number
 }
 
 export interface AgentStat {
-  agent_name: string
-  total_runs: number
-  avg_duration_ms: number
-  p95_duration_ms: number
-  success_rate: number
-  avg_tokens: number
+  name: string
+  totalCalls: number
+  avgDurationMs: number
+  successRate: number
 }

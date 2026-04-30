@@ -46,7 +46,7 @@ export default function Dashboard() {
         merged.push(q)
       }
     }
-    return merged.sort((a, b) => b.started_at - a.started_at).slice(0, 50)
+    return merged.sort((a, b) => b.startedAt - a.startedAt).slice(0, 50)
   }, [recentFromSSE, historicalList, runningQueries])
 
   const effectiveId =

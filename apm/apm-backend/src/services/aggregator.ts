@@ -26,13 +26,13 @@ export async function getOverview() {
   const totalOutputTokens = agentRuns.reduce((sum: number, r: any) => sum + (r.outputTokens || 0), 0);
 
   return {
-    total_queries: totalQueries,
+    totalQueries: totalQueries,
     successful,
     failed,
     running,
-    avg_duration_ms: avgDuration,
-    total_input_tokens: totalInputTokens,
-    total_output_tokens: totalOutputTokens
+    avgDurationMs: avgDuration,
+    totalInputTokens: totalInputTokens,
+    totalOutputTokens: totalOutputTokens
   };
 }
 
@@ -56,12 +56,12 @@ export async function getAgentStats() {
       : 0;
 
     return {
-      agent_name: agent,
-      total_runs: rows.length,
-      avg_duration_ms: avg,
-      p95_duration_ms: p95(durations),
-      success_rate: rows.length ? Math.round((successful / rows.length) * 1000) / 10 : 0,
-      avg_tokens: rows.length ? Math.round(totalTokens / rows.length) : 0,
+      agentName: agent,
+      totalRuns: rows.length,
+      avgDurationMs: avg,
+      p95DurationMs: p95(durations),
+      successRate: rows.length ? Math.round((successful / rows.length) * 1000) / 10 : 0,
+      avgTokens: rows.length ? Math.round(totalTokens / rows.length) : 0,
     };
   }));
 }
@@ -81,12 +81,12 @@ export async function getToolStats() {
       : 0;
 
     return {
-      tool_name: toolName,
-      total_calls: totalCalls,
+      toolName: toolName,
+      totalCalls: totalCalls,
       successful,
-      avg_duration_ms: avgDuration,
-      error_rate: totalCalls ? Math.round(((totalCalls - successful) / totalCalls) * 1000) / 10 : 0,
-      p95_duration_ms: p95(durations),
+      avgDurationMs: avgDuration,
+      errorRate: totalCalls ? Math.round(((totalCalls - successful) / totalCalls) * 1000) / 10 : 0,
+      p95DurationMs: p95(durations),
     };
-  })).then((stats) => stats.sort((a: any, b: any) => b.total_calls - a.total_calls));
+  })).then((stats) => stats.sort((a: any, b: any) => b.totalCalls - a.totalCalls));
 }

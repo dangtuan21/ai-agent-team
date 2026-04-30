@@ -26,7 +26,14 @@ router.get("/", async (req: Request, res: Response) => {
       .limit(limit)
       .lean();
 
-    res.json({ total, page, limit, data: rows });
+    // Convert Date objects to timestamps for frontend
+    const data = rows.map((row: any) => ({
+      ...row,
+      startedAt: row.startedAt?.getTime(),
+      endedAt: row.endedAt?.getTime()
+    }));
+
+    res.json({ total, page, limit, data });
   } catch (error) {
     console.error("Error fetching queries:", error);
     res.status(500).json({ error: "Failed to fetch queries" });
@@ -39,7 +46,7 @@ router.get("/:id", async (req: Request, res: Response) => {
     await getDb(); // Ensure MongoDB connection
     const { id } = req.params;
 
-    const query = await Query.findOne({ id }).lean();
+    const query = await Query.findOne({ id }).lean() as any;
     if (!query) {
       res.status(404).json({ error: "Query not found" });
       return;
@@ -49,7 +56,31 @@ router.get("/:id", async (req: Request, res: Response) => {
     const toolCalls = await ToolCall.find({ queryId: id }).sort({ calledAt: 1 }).lean();
     const llmCalls = await LlmCall.find({ queryId: id }).sort({ calledAt: 1 }).lean();
 
-    res.json({ ...query, agents, toolCalls, llmCalls });
+    // Convert Date objects to timestamps for frontend
+    const agentsFormatted = agents.map((a: any) => ({
+      ...a,
+      startedAt: a.startedAt?.getTime(),
+      endedAt: a.endedAt?.getTime()
+    }));
+
+    const toolCallsFormatted = toolCalls.map((t: any) => ({
+      ...t,
+      calledAt: t.calledAt?.getTime()
+    }));
+
+    const llmCallsFormatted = llmCalls.map((l: any) => ({
+      ...l,
+      calledAt: l.calledAt?.getTime()
+    }));
+
+    res.json({
+      ...query,
+      startedAt: query.startedAt?.getTime(),
+      endedAt: query.endedAt?.getTime(),
+      agents: agentsFormatted,
+      toolCalls: toolCallsFormatted,
+      llmCalls: llmCallsFormatted
+    });
   } catch (error) {
     console.error("Error fetching query details:", error);
     res.status(500).json({ error: "Failed to fetch query details" });

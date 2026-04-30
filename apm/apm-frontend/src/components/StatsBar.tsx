@@ -34,15 +34,15 @@ export default function StatsBar({ stats, loading }: Props) {
     )
   }
 
-  const tokens = stats.total_input_tokens + stats.total_output_tokens
-  const successPct = stats.total_queries > 0
-    ? ((stats.successful / stats.total_queries) * 100).toFixed(1)
+  const tokens = stats.totalInputTokens + stats.totalOutputTokens
+  const successPct = stats.totalQueries > 0
+    ? ((stats.successful / stats.totalQueries) * 100).toFixed(1)
     : "—"
 
   return (
     <div className="flex border-b border-gray-200 dark:border-gray-800">
-      <Tile label="Total queries"  value={fmt(stats.total_queries)} />
-      <Tile label="Avg duration"   value={`${(stats.avg_duration_ms / 1000).toFixed(1)}s`} />
+      <Tile label="Total queries"  value={fmt(stats.totalQueries)} />
+      <Tile label="Avg duration"   value={`${(stats.avgDurationMs / 1000).toFixed(1)}s`} />
       <Tile label="Success rate"   value={`${successPct}%`} />
       <Tile label="Tokens used"    value={fmt(tokens)} />
     </div>
