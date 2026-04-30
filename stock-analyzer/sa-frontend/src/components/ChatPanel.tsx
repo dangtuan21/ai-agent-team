@@ -72,7 +72,9 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
   const [sessionPrice, setSessionPrice] = useState(0)
   const [sessionActive, setSessionActive] = useState(false)
 
-
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "auto" })
+  }, [messages])
   const handleSelectExpert = (expert: Expert) => {
     setSelectedExpert(expert)
     setShowExpertModal(false)
