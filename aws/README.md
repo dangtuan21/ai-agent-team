@@ -19,7 +19,7 @@ cd aws
 
 Example:
 ```bash
-./deploy-lightsail.sh 100.31.136.244 LightsailDefaultKey-us-east-1.pem
+./deploy-lightsail.sh 44.200.36.100 LightsailDefaultKey-us-east-1.pem
 ```
 
 ### 2. Configure Firewall
