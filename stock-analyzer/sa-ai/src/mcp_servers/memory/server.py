@@ -3,9 +3,10 @@ import json
 import sys
 import logging
 import os
-import sqlite3
+import urllib.parse
 from datetime import datetime
 from mcp.server.fastmcp import FastMCP
+from core.mongodb import get_db
 
 mcp = FastMCP("memory")
 
@@ -14,37 +15,27 @@ logging.basicConfig(stream=sys.stderr, level=logging.DEBUG,
                     datefmt="%H:%M:%S")
 log = logging.getLogger("mcp.memory")
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "memory.db")
-log.info("Database path: %s", DB_PATH)
+log.info("Memory MCP server using MongoDB")
 
 
-def _conn() -> sqlite3.Connection:
-    con = sqlite3.connect(DB_PATH)
-    con.executescript("""
-        CREATE TABLE IF NOT EXISTS watchlist (
-            symbol TEXT PRIMARY KEY, added_at TEXT
-        );
-        CREATE TABLE IF NOT EXISTS analyses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            symbol TEXT, query TEXT, result TEXT, created_at TEXT
-        );
-        CREATE TABLE IF NOT EXISTS preferences (
-            key TEXT PRIMARY KEY, value TEXT
-        );
-    """)
-    return con
+async def _ensure_indexes():
+    """Ensure MongoDB indexes are created."""
+    db = await get_db()
+    await db.watchlist.create_index([("symbol", 1)])
+    await db.analyses.create_index([("symbol", 1), ("created_at", -1)])
 
 
 @mcp.tool()
-def add_to_watchlist(symbol: str) -> str:
+async def add_to_watchlist(symbol: str) -> str:
     """Add a stock symbol to the user's watchlist."""
     log.debug("add_to_watchlist | symbol=%s", symbol)
     try:
-        con = _conn()
-        con.execute("INSERT OR REPLACE INTO watchlist VALUES (?, ?)",
-                    (symbol.upper(), datetime.now().isoformat()))
-        con.commit()
-        con.close()
+        db = await get_db()
+        await db.watchlist.update_one(
+            {"symbol": symbol.upper()},
+            {"$set": {"symbol": symbol.upper(), "added_at": datetime.now().isoformat()}},
+            upsert=True
+        )
         log.debug("add_to_watchlist OK | symbol=%s", symbol)
         return json.dumps({"status": "added", "symbol": symbol.upper()})
     except Exception as e:
@@ -53,30 +44,34 @@ def add_to_watchlist(symbol: str) -> str:
 
 
 @mcp.tool()
-def get_watchlist() -> str:
+async def get_watchlist() -> str:
     """Return all symbols currently on the user's watchlist."""
     log.debug("get_watchlist called")
     try:
-        con = _conn()
-        rows = con.execute("SELECT symbol, added_at FROM watchlist ORDER BY added_at DESC").fetchall()
-        con.close()
-        log.debug("get_watchlist OK | count=%d", len(rows))
-        return json.dumps([{"symbol": r[0], "added_at": r[1]} for r in rows])
+        db = await get_db()
+        cursor = db.watchlist.find().sort("added_at", -1)
+        results = []
+        async for doc in cursor:
+            results.append({"symbol": doc["symbol"], "added_at": doc["added_at"]})
+        log.debug("get_watchlist OK | count=%d", len(results))
+        return json.dumps(results)
     except Exception as e:
         log.error("get_watchlist error | %s", e)
         return json.dumps({"error": str(e)})
 
 
 @mcp.tool()
-def save_analysis(symbol: str, query: str, result: str) -> str:
+async def save_analysis(symbol: str, query: str, result: str) -> str:
     """Persist a completed stock analysis to memory for future reference."""
     log.debug("save_analysis | symbol=%s query=%s", symbol, query[:60])
     try:
-        con = _conn()
-        con.execute("INSERT INTO analyses (symbol, query, result, created_at) VALUES (?, ?, ?, ?)",
-                    (symbol.upper(), query, result, datetime.now().isoformat()))
-        con.commit()
-        con.close()
+        db = await get_db()
+        await db.analyses.insert_one({
+            "symbol": symbol.upper(),
+            "query": query,
+            "result": result,
+            "created_at": datetime.now().isoformat()
+        })
         log.debug("save_analysis OK | symbol=%s", symbol)
         return json.dumps({"status": "saved", "symbol": symbol.upper()})
     except Exception as e:
@@ -85,32 +80,39 @@ def save_analysis(symbol: str, query: str, result: str) -> str:
 
 
 @mcp.tool()
-def get_past_analyses(symbol: str, limit: int = 3) -> str:
+async def get_past_analyses(symbol: str, limit: int = 3) -> str:
     """Retrieve previous analyses for a symbol."""
     log.debug("get_past_analyses | symbol=%s limit=%d", symbol, limit)
     try:
-        con = _conn()
-        rows = con.execute(
-            "SELECT query, result, created_at FROM analyses WHERE symbol=? ORDER BY created_at DESC LIMIT ?",
-            (symbol.upper(), limit),
-        ).fetchall()
-        con.close()
-        log.debug("get_past_analyses OK | symbol=%s rows=%d", symbol, len(rows))
-        return json.dumps([{"query": r[0], "result": r[1], "created_at": r[2]} for r in rows])
+        db = await get_db()
+        cursor = db.analyses.find(
+            {"symbol": symbol.upper()}
+        ).sort("created_at", -1).limit(limit)
+        results = []
+        async for doc in cursor:
+            results.append({
+                "query": doc["query"],
+                "result": doc["result"],
+                "created_at": doc["created_at"]
+            })
+        log.debug("get_past_analyses OK | symbol=%s rows=%d", symbol, len(results))
+        return json.dumps(results)
     except Exception as e:
         log.error("get_past_analyses error | symbol=%s error=%s", symbol, e)
         return json.dumps({"error": str(e)})
 
 
 @mcp.tool()
-def set_preference(key: str, value: str) -> str:
+async def set_preference(key: str, value: str) -> str:
     """Store a user preference (e.g. risk_tolerance=conservative)."""
     log.debug("set_preference | key=%s value=%s", key, value)
     try:
-        con = _conn()
-        con.execute("INSERT OR REPLACE INTO preferences VALUES (?, ?)", (key, value))
-        con.commit()
-        con.close()
+        db = await get_db()
+        await db.preferences.update_one(
+            {"key": key},
+            {"$set": {"key": key, "value": value}},
+            upsert=True
+        )
         log.debug("set_preference OK | key=%s", key)
         return json.dumps({"status": "saved", "key": key, "value": value})
     except Exception as e:
@@ -119,14 +121,13 @@ def set_preference(key: str, value: str) -> str:
 
 
 @mcp.tool()
-def get_preference(key: str) -> str:
+async def get_preference(key: str) -> str:
     """Retrieve a stored user preference."""
     log.debug("get_preference | key=%s", key)
     try:
-        con = _conn()
-        row = con.execute("SELECT value FROM preferences WHERE key=?", (key,)).fetchone()
-        con.close()
-        value = row[0] if row else None
+        db = await get_db()
+        doc = await db.preferences.find_one({"key": key})
+        value = doc["value"] if doc else None
         log.debug("get_preference OK | key=%s value=%s", key, value)
         return json.dumps({"key": key, "value": value})
     except Exception as e:
