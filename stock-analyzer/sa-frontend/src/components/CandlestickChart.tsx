@@ -29,7 +29,7 @@ export default function CandlestickChart({ candles }: Props) {
         horzLines: { color: grid },
       },
       width: containerRef.current.clientWidth,
-      height: 240,
+      height: 320,
       timeScale: { borderColor: grid },
       rightPriceScale: { borderColor: grid },
       handleScroll: false,
@@ -63,11 +63,11 @@ export default function CandlestickChart({ candles }: Props) {
 
   if (candles.length === 0) {
     return (
-      <div className="h-60 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 flex items-center justify-center mb-4">
+      <div className="h-80 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800 flex items-center justify-center mb-4">
         <p className="text-xs text-gray-400 dark:text-gray-600">No price history available</p>
       </div>
     )
   }
 
-  return <div ref={containerRef} className="h-60 rounded-lg overflow-hidden mb-4" />
+  return <div ref={containerRef} className="h-80 rounded-lg overflow-hidden mb-4" />
 }

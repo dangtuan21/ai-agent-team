@@ -93,10 +93,10 @@ export default function Home({ initialQuery }: Props) {
 
   // Column widths (px); SymbolTabs takes remaining flex-1 space.
   // detailW is computed so the center splitter (between col2 and col3) lands at screen center.
-  const [chatW,   setChatW]   = useState(272)
+  const [chatW,   setChatW]   = useState(350)
   const [detailW, setDetailW] = useState(() =>
-    Math.max(MIN_W, Math.floor(window.innerWidth / 2) - 272 - 12 - 16)
-    // 272=chatW, 12=left padding (p-3), 16=2 splitters × 8px
+    Math.max(MIN_W, Math.floor(window.innerWidth / 2) - 350 - 12 - 16)
+    // 350=chatW, 12=left padding (p-3), 16=2 splitters × 8px
   )
   const [watchW,  setWatchW]  = useState(176)
 
@@ -181,7 +181,7 @@ export default function Home({ initialQuery }: Props) {
   const suggestions = getSuggestions(selectedSymbol, symbolOrder)
 
   return (
-    <div className={`h-screen flex flex-col bg-gray-100 dark:bg-gray-900 transition-all duration-500 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"}`}>
+    <div className={`min-h-screen flex flex-col bg-gray-100 dark:bg-gray-900 transition-all duration-500 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"}`}>
       {/* Header */}
       <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
         <div className="flex items-center gap-2.5">
