@@ -55,8 +55,8 @@ function AgentTable({ agents }: { agents: AgentRunRow[] }) {
               <td className="py-1.5 pr-3"><StatusBadge status={a.status} /></td>
               <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{fmtDur(a.duration_ms)}</td>
               <td className="py-1.5 pr-3 text-right text-gray-400 dark:text-gray-500">{a.llm_iters}</td>
-              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{a.input_tokens.toLocaleString()}</td>
-              <td className="py-1.5 text-right text-gray-500 dark:text-gray-400">{a.output_tokens.toLocaleString()}</td>
+              <td className="py-1.5 pr-3 text-right text-gray-500 dark:text-gray-400">{a.input_tokens?.toLocaleString() ?? "—"}</td>
+              <td className="py-1.5 text-right text-gray-500 dark:text-gray-400">{a.output_tokens?.toLocaleString() ?? "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -184,8 +184,8 @@ export default function DetailPanel({ queryId }: Props) {
       </div>
 
       <AgentTable agents={data.agents} />
-      {data.tool_calls.length > 0 && <ToolTable toolCalls={data.tool_calls} />}
-      {data.llm_calls.length > 0 && <LLMTable llmCalls={data.llm_calls} />}
+      {data.toolCalls?.length > 0 && <ToolTable toolCalls={data.toolCalls} />}
+      {data.llmCalls?.length > 0 && <LLMTable llmCalls={data.llmCalls} />}
     </div>
   )
 }

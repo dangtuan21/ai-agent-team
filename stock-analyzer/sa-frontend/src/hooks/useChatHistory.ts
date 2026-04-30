@@ -4,6 +4,19 @@ import type { ChatSession, Message } from "../types"
 const SESSIONS_KEY = "chat_sessions"
 const CURRENT_SESSION_ID_KEY = "current_session_id"
 
+// Polyfill for crypto.randomUUID() - works in all browsers
+function generateUUID(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID()
+  }
+  // Fallback for older browsers
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0
+    const v = c === 'x' ? r : (r & 0x3 | 0x8)
+    return v.toString(16)
+  })
+}
+
 export function useChatHistory() {
   const [sessions, setSessions] = useState<ChatSession[]>([])
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null)
@@ -45,7 +58,7 @@ export function useChatHistory() {
 
   const createSession = (messages: Message[] = []): ChatSession => {
     const newSession: ChatSession = {
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       timestamp: Date.now(),
       messages,
       userEmail: undefined // Placeholder for future auth

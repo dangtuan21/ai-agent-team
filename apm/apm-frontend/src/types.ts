@@ -132,8 +132,8 @@ export interface LLMCallRow {
 
 export interface QueryDetail extends QueryRow {
   agents: AgentRunRow[]
-  tool_calls: ToolCallRow[]
-  llm_calls: LLMCallRow[]
+  toolCalls: ToolCallRow[]
+  llmCalls: LLMCallRow[]
 }
 
 export interface OverviewStats {
