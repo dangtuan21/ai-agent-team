@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env
+*.secret.md
 *.db
 *.db-shm
 *.db-wal

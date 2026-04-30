@@ -3,6 +3,7 @@
 .env.local
 .env.*.local
 *.pem
+*.secret.md
 
 # ── Node.js ───────────────────────────────────────────────────────────────────
 node_modules/
