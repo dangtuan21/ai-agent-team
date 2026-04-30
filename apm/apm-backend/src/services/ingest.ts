@@ -12,7 +12,7 @@ import type {
 
 export async function ingestEvent(event: AnyEvent): Promise<void> {
   // Ensure parent query row always exists before any child insert
-  await ensureQuery(event.query_id, event.ts);
+  await ensureQuery(event.queryId, event.ts);
 
   switch (event.type) {
     case "query_start":  await handleQueryStart(event);  break;
@@ -27,41 +27,41 @@ export async function ingestEvent(event: AnyEvent): Promise<void> {
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
-async function ensureQuery(query_id: string, ts: number): Promise<void> {
+async function ensureQuery(queryId: string, ts: number): Promise<void> {
   await Query.updateOne(
-    { id: query_id },
-    { $setOnInsert: { id: query_id, queryText: "", symbol: null, status: "running", startedAt: new Date(ts) } },
+    { id: queryId },
+    { $setOnInsert: { id: queryId, queryText: "", symbol: null, status: "running", startedAt: new Date(ts) } },
     { upsert: true }
   );
 }
 
 async function handleQueryStart(e: QueryStartEvent): Promise<void> {
   await Query.updateOne(
-    { id: e.query_id },
-    { $set: { queryText: e.query_text, symbol: e.symbol ?? null } }
+    { id: e.queryId },
+    { $set: { queryText: e.queryText, symbol: e.symbol ?? null } }
   );
 }
 
 async function handleQueryEnd(e: QueryEndEvent): Promise<void> {
   await Query.updateOne(
-    { id: e.query_id },
+    { id: e.queryId },
     {
       $set: {
         status: e.status,
         endedAt: new Date(e.ts),
-        durationMs: e.duration_ms
+        durationMs: e.durationMs
       }
     }
   );
 }
 
 async function handleAgentUpdate(e: AgentUpdateEvent): Promise<void> {
-  const existing = await AgentRun.findOne({ queryId: e.query_id, agentName: e.agent });
+  const existing = await AgentRun.findOne({ queryId: e.queryId, agentName: e.agent });
 
   if (!existing) {
     await AgentRun.create({
       id: uuid(),
-      queryId: e.query_id,
+      queryId: e.queryId,
       agentName: e.agent,
       status: e.status,
       startedAt: new Date(e.ts)
@@ -72,14 +72,14 @@ async function handleAgentUpdate(e: AgentUpdateEvent): Promise<void> {
   const terminal = ["done", "timeout", "error"].includes(e.status);
   const updateData: any = {
     status: e.status,
-    inputTokens: (existing.inputTokens || 0) + (e.input_tokens || 0),
-    outputTokens: (existing.outputTokens || 0) + (e.output_tokens || 0),
+    inputTokens: (existing.inputTokens || 0) + (e.inputTokens || 0),
+    outputTokens: (existing.outputTokens || 0) + (e.outputTokens || 0),
     llmIters: e.iterations || existing.llmIters
   };
 
   if (terminal) {
     updateData.endedAt = new Date(e.ts);
-    updateData.durationMs = e.duration_ms;
+    updateData.durationMs = e.durationMs;
   }
 
   if (e.error) {
@@ -87,7 +87,7 @@ async function handleAgentUpdate(e: AgentUpdateEvent): Promise<void> {
   }
 
   await AgentRun.updateOne(
-    { queryId: e.query_id, agentName: e.agent },
+    { queryId: e.queryId, agentName: e.agent },
     { $set: updateData }
   );
 }
@@ -95,10 +95,10 @@ async function handleAgentUpdate(e: AgentUpdateEvent): Promise<void> {
 async function handleToolCall(e: ToolCallEvent): Promise<void> {
   await ToolCall.create({
     id: uuid(),
-    queryId: e.query_id,
+    queryId: e.queryId,
     agentName: e.agent,
     toolName: e.tool,
-    durationMs: e.duration_ms,
+    durationMs: e.durationMs,
     success: e.success,
     errorMsg: e.error ?? null,
     calledAt: new Date(e.ts)
@@ -108,14 +108,14 @@ async function handleToolCall(e: ToolCallEvent): Promise<void> {
 async function handleLLMCall(e: LLMCallEvent): Promise<void> {
   await LlmCall.create({
     id: uuid(),
-    queryId: e.query_id,
+    queryId: e.queryId,
     agentName: e.agent,
     model: e.model,
     iteration: e.iteration,
-    inputTokens: e.input_tokens,
-    outputTokens: e.output_tokens,
-    durationMs: e.duration_ms,
-    finishReason: e.finish_reason,
+    inputTokens: e.inputTokens,
+    outputTokens: e.outputTokens,
+    durationMs: e.durationMs,
+    finishReason: e.finishReason,
     calledAt: new Date(e.ts)
   });
 }

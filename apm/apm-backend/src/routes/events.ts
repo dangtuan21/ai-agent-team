@@ -18,8 +18,8 @@ router.post("/", async (req: Request, res: Response) => {
       errors.push(`Unknown event type: ${event?.type}`);
       continue;
     }
-    if (!event.query_id) {
-      errors.push(`Missing query_id on event type: ${event.type}`);
+    if (!event.queryId) {
+      errors.push(`Missing queryId on event type: ${event.type}`);
       continue;
     }
     try {

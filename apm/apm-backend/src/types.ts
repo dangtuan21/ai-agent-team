@@ -2,20 +2,20 @@
 
 export interface BaseEvent {
   type: string;
-  query_id: string;
+  queryId: string;
   ts: number; // epoch ms
 }
 
 export interface QueryStartEvent extends BaseEvent {
   type: "query_start";
-  query_text: string;
+  queryText: string;
   symbol: string;
 }
 
 export interface QueryEndEvent extends BaseEvent {
   type: "query_end";
   status: "ok" | "error";
-  duration_ms: number;
+  durationMs: number;
   error?: string;
 }
 
@@ -23,9 +23,9 @@ export interface AgentUpdateEvent extends BaseEvent {
   type: "agent_update";
   agent: string;
   status: "running" | "done" | "timeout" | "error";
-  duration_ms?: number;
-  input_tokens?: number;
-  output_tokens?: number;
+  durationMs?: number;
+  inputTokens?: number;
+  outputTokens?: number;
   iterations?: number;
   error?: string;
 }
@@ -34,7 +34,7 @@ export interface ToolCallEvent extends BaseEvent {
   type: "tool_call";
   agent: string;
   tool: string;
-  duration_ms: number;
+  durationMs: number;
   success: boolean;
   error?: string;
 }
@@ -44,10 +44,10 @@ export interface LLMCallEvent extends BaseEvent {
   agent: string;
   model: string;
   iteration: number;
-  input_tokens: number;
-  output_tokens: number;
-  duration_ms: number;
-  finish_reason: string;
+  inputTokens: number;
+  outputTokens: number;
+  durationMs: number;
+  finishReason: string;
 }
 
 export type AnyEvent =
