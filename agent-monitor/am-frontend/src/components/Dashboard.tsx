@@ -105,19 +105,23 @@ export function Dashboard() {
                 <h2 className="font-semibold text-gray-900">Teams</h2>
               </div>
               <div className="divide-y divide-gray-200">
-                {teams.map((team) => (
-                  <button
-                    key={team.name}
-                    onClick={() => {
-                      console.log('Selected team:', team.name);
-                      setSelectedTeam(team.name);
-                    }}
-                    className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition border-l-4 ${selectedTeam === team.name ? 'bg-blue-50 border-blue-500' : 'border-transparent'}`}
-                  >
-                    <div className="font-medium text-gray-900">{team.name}</div>
-                    <div className="text-sm text-gray-500">{team.agents.length} agents</div>
-                  </button>
-                ))}
+                {teams.map((team) => {
+                  const isSelected = selectedTeam === team.name;
+                  return (
+                    <button
+                      key={team.name}
+                      onClick={() => setSelectedTeam(team.name)}
+                      style={{
+                        backgroundColor: isSelected ? '#eff6ff' : 'transparent',
+                        borderLeft: isSelected ? '4px solid #3b82f6' : '4px solid transparent'
+                      }}
+                      className="w-full px-4 py-3 text-left hover:bg-gray-50 transition"
+                    >
+                      <div className="font-medium text-gray-900">{team.name}</div>
+                      <div className="text-sm text-gray-500">{team.agents.length} agents</div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -138,14 +142,16 @@ export function Dashboard() {
                           const StatusIcon = statusIcons[session.status];
                           const agentsCompleted = Object.values(session.agents).filter(a => a.status === 'done').length;
                           const totalAgents = Object.keys(session.agents).length;
+                          const isSelected = selectedSession?.session_id === session.session_id;
                           return (
                             <button
                               key={session.session_id}
-                              onClick={() => {
-                                console.log('Selected session:', session.session_id);
-                                setSelectedSession(session);
+                              onClick={() => setSelectedSession(session)}
+                              style={{
+                                backgroundColor: isSelected ? '#eff6ff' : 'transparent',
+                                borderLeft: isSelected ? '4px solid #3b82f6' : '4px solid transparent'
                               }}
-                              className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition border-l-4 ${selectedSession?.session_id === session.session_id ? 'bg-blue-50 border-blue-500' : 'border-transparent'}`}
+                              className="w-full px-4 py-3 text-left hover:bg-gray-50 transition"
                             >
                               <div className="flex items-center justify-between mb-2">
                                 <span className="font-mono text-sm font-medium">{session.session_id}</span>
@@ -180,14 +186,16 @@ export function Dashboard() {
                           const StatusIcon = statusIcons[session.status];
                           const agentsCompleted = Object.values(session.agents).filter(a => a.status === 'done').length;
                           const totalAgents = Object.keys(session.agents).length;
+                          const isSelected = selectedSession?.session_id === session.session_id;
                           return (
                             <button
                               key={session.session_id}
-                              onClick={() => {
-                                console.log('Selected session:', session.session_id);
-                                setSelectedSession(session);
+                              onClick={() => setSelectedSession(session)}
+                              style={{
+                                backgroundColor: isSelected ? '#eff6ff' : 'transparent',
+                                borderLeft: isSelected ? '4px solid #3b82f6' : '4px solid transparent'
                               }}
-                              className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition border-l-4 ${selectedSession?.session_id === session.session_id ? 'bg-blue-50 border-blue-500' : 'border-transparent'}`}
+                              className="w-full px-4 py-3 text-left hover:bg-gray-50 transition"
                             >
                               <div className="flex items-center justify-between mb-2">
                                 <span className="font-mono text-sm font-medium">{session.session_id}</span>
