@@ -21,31 +21,34 @@ services:
       LOG_FILE: /app/logs/sa-ai.log
     volumes:
       - sa-ai-logs:/app/logs
+      - ./stock-analyzer/sa-ai/config:/app/config:ro
     restart: always
     networks:
       - agentic-network
 
-  apm-frontend:
+  am-frontend:
     build:
-      context: ./apm/apm-frontend
-    container_name: apm-frontend
+      context: ./agent-monitor/am-frontend
+    container_name: am-frontend
     ports:
-      - "2040:80"
+      - "8040:80"
     restart: always
     networks:
       - agentic-network
 
-  apm-backend:
+  am-backend:
     build:
-      context: ./apm/apm-backend
-    container_name: apm-backend
+      context: ./agent-monitor/am-backend
+    container_name: am-backend
     ports:
-      - "3040:3040"
-    env_file: ./apm/apm-backend/.env
+      - "4040:4040"
+    env_file: ./agent-monitor/am-backend/.env
     environment:
-      SA_AI_LOG: /logs/sa-ai.log
+      LOG_DIRS: /logs
+      CONFIG_DIR: /app/config
     volumes:
       - sa-ai-logs:/logs:ro
+      - ./agent-monitor/am-backend/src/config:/app/config:ro
     restart: always
     networks:
       - agentic-network

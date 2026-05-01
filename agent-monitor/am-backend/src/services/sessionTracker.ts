@@ -38,8 +38,7 @@ export class SessionTracker {
     }
 
     // Update agent status
-    if (agent && agent !== 'orchestrator') {
-      // Skip orchestrator - it's not a specialist agent
+    if (agent) {
       // Initialize agent if not exists
       if (!session.agents[agent]) {
         session.agents[agent] = {
@@ -150,12 +149,12 @@ export class SessionTracker {
   }
 
   /**
-   * Filter out orchestrator and unknown agents
+   * Filter out unknown agents
    */
   private filterAgents(agents: Record<string, AgentStatus>): Record<string, AgentStatus> {
     const filtered: Record<string, AgentStatus> = {};
     for (const [key, agent] of Object.entries(agents)) {
-      if (key !== 'orchestrator' && key !== 'unknown') {
+      if (key !== 'unknown' && !key.startsWith('_')) {
         filtered[key] = agent;
       }
     }

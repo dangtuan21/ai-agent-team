@@ -45,7 +45,7 @@ EOF
 
 # Step 2: Create project directory structure
 echo "==> Step 2: Creating directory structure..."
-ssh -i "$KEY" "$SERVER" "mkdir -p /home/admin/stock-analyzer/sa-ai /home/admin/stock-analyzer/sa-frontend /home/admin/apm/apm-backend /home/admin/apm/apm-frontend"
+ssh -i "$KEY" "$SERVER" "mkdir -p /home/admin/stock-analyzer/sa-ai /home/admin/stock-analyzer/sa-frontend /home/admin/agent-monitor/am-backend /home/admin/agent-monitor/am-frontend"
 
 # Step 3: Copy source code
 echo "==> Step 3: Copying source code..."
@@ -63,18 +63,18 @@ rsync -az --delete \
   -e "ssh -i $KEY -o StrictHostKeyChecking=no" \
   "$PROJECT_DIR/stock-analyzer/sa-frontend/" "$SERVER:/home/admin/stock-analyzer/sa-frontend/"
 
-# apm-backend
+# am-backend
 rsync -az --delete \
-  --exclude node_modules --exclude dist --exclude '*.db' --exclude .env \
+  --exclude node_modules --exclude dist --exclude .env \
   -e "ssh -i $KEY -o StrictHostKeyChecking=no" \
-  "$PROJECT_DIR/apm/apm-backend/" "$SERVER:/home/admin/apm/apm-backend/"
-scp -i "$KEY" -o StrictHostKeyChecking=no "$PROJECT_DIR/apm/apm-backend/.env" "$SERVER:/home/admin/apm/apm-backend/.env"
+  "$PROJECT_DIR/agent-monitor/am-backend/" "$SERVER:/home/admin/agent-monitor/am-backend/"
+scp -i "$KEY" -o StrictHostKeyChecking=no "$PROJECT_DIR/agent-monitor/am-backend/.env" "$SERVER:/home/admin/agent-monitor/am-backend/.env"
 
-# apm-frontend
+# am-frontend
 rsync -az --delete \
   --exclude node_modules --exclude dist \
   -e "ssh -i $KEY -o StrictHostKeyChecking=no" \
-  "$PROJECT_DIR/apm/apm-frontend/" "$SERVER:/home/admin/apm/apm-frontend/"
+  "$PROJECT_DIR/agent-monitor/am-frontend/" "$SERVER:/home/admin/agent-monitor/am-frontend/"
 
 # Step 4: Upload docker-compose.yml
 echo "==> Step 4: Uploading docker-compose.yml..."
@@ -98,7 +98,7 @@ echo ""
 echo "Access your services:"
 echo "  Stock Analyzer Frontend: http://$SERVER_IP:6040"
 echo "  Stock Analyzer Backend:  http://$SERVER_IP:5040/docs"
-echo "  APM Frontend:            http://$SERVER_IP:2040"
-echo "  APM Backend:             http://$SERVER_IP:3040"
+echo "  Agent Monitor Frontend:  http://$SERVER_IP:8040"
+echo "  Agent Monitor Backend:   http://$SERVER_IP:4040"
 echo ""
 echo "To check logs: ssh -i $KEY $SERVER 'docker compose logs -f'"

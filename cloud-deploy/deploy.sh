@@ -23,18 +23,18 @@ rsync -az --delete \
   -e "ssh -i $KEY" \
   "$PROJECT_DIR/stock-analyzer/sa-frontend/" "$SERVER:/home/ubuntu/stock-analyzer/sa-frontend/"
 
-# apm-backend
+# am-backend
 rsync -az --delete \
-  --exclude node_modules --exclude dist --exclude '*.db' --exclude .env \
+  --exclude node_modules --exclude dist --exclude .env \
   -e "ssh -i $KEY" \
-  "$PROJECT_DIR/apm/apm-backend/" "$SERVER:/home/ubuntu/apm/apm-backend/"
-scp -i "$KEY" "$PROJECT_DIR/apm/apm-backend/.env" "$SERVER:/home/ubuntu/apm/apm-backend/.env"
+  "$PROJECT_DIR/agent-monitor/am-backend/" "$SERVER:/home/ubuntu/agent-monitor/am-backend/"
+scp -i "$KEY" "$PROJECT_DIR/agent-monitor/am-backend/.env" "$SERVER:/home/ubuntu/agent-monitor/am-backend/.env"
 
-# apm-frontend
+# am-frontend
 rsync -az --delete \
   --exclude node_modules --exclude dist \
   -e "ssh -i $KEY" \
-  "$PROJECT_DIR/apm/apm-frontend/" "$SERVER:/home/ubuntu/apm/apm-frontend/"
+  "$PROJECT_DIR/agent-monitor/am-frontend/" "$SERVER:/home/ubuntu/agent-monitor/am-frontend/"
 
 echo "==> Uploading docker-compose.yml..."
 scp -i "$KEY" "$SCRIPT_DIR/docker-compose.yml" "$SERVER:/home/ubuntu/docker-compose.yml"
@@ -45,4 +45,4 @@ ssh -i "$KEY" "$SERVER" "cd /home/ubuntu && docker compose up --build -d"
 echo ""
 echo "Done!"
 echo "  https://stock.bibeereal.com"
-echo "  https://apm.bibeereal.com"
+echo "  https://agent-monitor.bibeereal.com"

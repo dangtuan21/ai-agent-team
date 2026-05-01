@@ -3,6 +3,7 @@ agent_teams:
     name: "sa-ai"
     orchestrator: "orchestrator"
     agents:
+      - name: "orchestrator"
       - name: "market_data"
       - name: "technical"
       - name: "fundamental"
@@ -24,6 +25,8 @@ agent_teams:
           Error: "error"
           failed: "error"
           Failed: "error"
+          Synthesising: "running"
+          Synthesis: "running"
       - name: "session_id"
         pattern: 'session_id=([a-f0-9-]{36})'
         sessionGroup: 1
@@ -31,5 +34,21 @@ agent_teams:
         pattern: '\d{2}:\d{2}:\d{2} \[INFO\] agent\.orchestrator .* Query received: ([^|]+)'
         queryGroup: 1
       - name: "orchestrator_spawning"
-        pattern: '\d{2}:\d{2}:\d{2} \[INFO\] agent\.orchestrator .* for (\w+)'
-        queryGroup: 1
+        pattern: '\d{2}:\d{2}:\d{2} \[INFO\] agent\.(orchestrator) .*? (Spawning) \d+ agents in parallel for (\w+)'
+        agentGroup: 1
+        statusGroup: 2
+        statusMapping:
+          Spawning: "running"
+        queryGroup: 3
+      - name: "orchestrator_synthesizing"
+        pattern: '\d{2}:\d{2}:\d{2} \[INFO\] agent\.(orchestrator) .*? (Synthesising) results for (\w+)'
+        agentGroup: 1
+        statusGroup: 2
+        statusMapping:
+          Synthesising: "running"
+      - name: "orchestrator_done"
+        pattern: '\d{2}:\d{2}:\d{2} \[INFO\] agent\.(orchestrator) .*? Analysis (saved) to memory for (\w+)'
+        agentGroup: 1
+        statusGroup: 2
+        statusMapping:
+          saved: "done"

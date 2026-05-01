@@ -95,9 +95,6 @@ export class LogParser {
     // This allows patterns to accumulate info across multiple matches
     if (!agent && !session_id && !query) return null;
 
-    // Skip orchestrator - it's not a specialist agent
-    if (agent === 'orchestrator') return null;
-
     // For regex parsing, we may not have all fields
     // Return partial log entry
     return {

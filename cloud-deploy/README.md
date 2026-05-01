@@ -13,7 +13,7 @@ This directory contains deployment configuration for deploying the Stock Analyze
 ### 1. Deploy to AWS Lightsail
 
 ```bash
-cd aws
+cd cloud-deploy
 ./deploy-lightsail.sh <server-ip> <ssh-key-path>
 ```
 
@@ -28,10 +28,10 @@ After deployment, you must open the required ports in the Lightsail console:
 
 1. Go to Lightsail console → your instance → Networking tab
 2. Under "Firewall", add rules for:
-   - **TCP: 2040** (APM Frontend)
-   - **TCP: 3040** (APM Backend)
+   - **TCP: 4040** (Agent Monitor Backend)
    - **TCP: 5040** (Stock Analyzer Backend)
    - **TCP: 6040** (Stock Analyzer Frontend)
+   - **TCP: 8040** (Agent Monitor Frontend)
 3. Set source to "All" (0.0.0.0/0)
 4. Save
 
@@ -39,8 +39,8 @@ After deployment, you must open the required ports in the Lightsail console:
 
 - Stock Analyzer Frontend: http://<server-ip>:6040
 - Stock Analyzer Backend: http://<server-ip>:5040/docs
-- APM Frontend: http://<server-ip>:2040
-- APM Backend: http://<server-ip>:3040
+- Agent Monitor Frontend: http://<server-ip>:8040
+- Agent Monitor Backend: http://<server-ip>:4040
 
 ## Deployment Script
 
@@ -60,8 +60,8 @@ The `docker-compose.yml` file defines 4 services:
 |---------|------|-------------|
 | sa-frontend | 6040 | Stock Analyzer React frontend (nginx) |
 | sa-ai | 5040 | Stock Analyzer Python backend (FastAPI) |
-| apm-frontend | 2040 | APM React frontend (nginx) |
-| apm-backend | 3040 | APM Node.js backend (Express) |
+| am-frontend | 8040 | Agent Monitor React frontend (nginx) |
+| am-backend | 4040 | Agent Monitor Node.js backend (Express) |
 
 All services run on the `agentic-network` Docker network and share a volume for sa-ai logs.
 
@@ -75,9 +75,10 @@ Required environment variables are in the `.env` files:
   - `LOG_LEVEL` - Default: INFO
   - `LOG_FILE` - Set to /app/logs/sa-ai.log by docker-compose
 
-- `apm/apm-backend/.env`:
-  - `PORT` - Default: 3040
-  - `SA_AI_LOG` - Set to /logs/sa-ai.log by docker-compose
+- `agent-monitor/am-backend/.env`:
+  - `PORT` - Default: 4040
+  - `LOG_DIRS` - Set to /logs by docker-compose
+  - `CONFIG_DIR` - Set to /app/config by docker-compose
 
 ## Troubleshooting
 
@@ -113,20 +114,20 @@ ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose up --b
 ├─────────────────────────────────────────────────────────┤
 │                                                          │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐    │
-│  │ sa-frontend │  │   sa-ai     │  │apm-frontend │    │
+│  │ sa-frontend │  │   sa-ai     │  │am-frontend  │    │
 │  │   (nginx)   │  │  (FastAPI)  │  │   (nginx)   │    │
-│  │    :6040    │  │    :5040    │  │    :2040    │    │
+│  │    :6040    │  │    :5040    │  │    :8040    │    │
 │  └─────────────┘  └─────────────┘  └─────────────┘    │
 │         │                │                │           │
 │         └────────────────┼────────────────┘           │
 │                          │                              │
 │                   ┌─────────────┐                      │
-│                   │apm-backend  │                      │
+│                   │am-backend   │                      │
 │                   │  (Express)  │                      │
-│                   │    :3040    │                      │
+│                   │    :4040    │                      │
 │                   └─────────────┘                      │
 │                                                          │
-│  Shared volume: sa-ai-logs (for APM monitoring)       │
+│  Shared volume: sa-ai-logs (for agent monitoring)      │
 │  Network: agentic-network (Docker bridge)              │
 └─────────────────────────────────────────────────────────┘
 ```
