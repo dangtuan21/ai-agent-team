@@ -53,6 +53,9 @@ export class LogParser {
     let status: 'pending' | 'running' | 'done' | 'timeout' | 'error' = this.defaultStatus as any;
     let session_id: string | null = null;
     let query: string | null = null;
+    let tokenInput: number | null = null;
+    let tokenOutput: number | null = null;
+    let tokenCost: string | null = null;
 
     // Try each pattern from team config - accumulate info across all matches
     for (const patternConfig of this.patterns) {
@@ -85,6 +88,17 @@ export class LogParser {
           if (patternConfig.queryGroup !== undefined && match[patternConfig.queryGroup]) {
             query = match[patternConfig.queryGroup];
           }
+
+          // Extract token metrics
+          if (patternConfig.tokenInputGroup !== undefined && match[patternConfig.tokenInputGroup]) {
+            tokenInput = parseInt(match[patternConfig.tokenInputGroup], 10);
+          }
+          if (patternConfig.tokenOutputGroup !== undefined && match[patternConfig.tokenOutputGroup]) {
+            tokenOutput = parseInt(match[patternConfig.tokenOutputGroup], 10);
+          }
+          if (patternConfig.tokenCostGroup !== undefined && match[patternConfig.tokenCostGroup]) {
+            tokenCost = match[patternConfig.tokenCostGroup];
+          }
         }
       } catch (e) {
         console.error(`Invalid pattern ${patternConfig.name}:`, e);
@@ -97,7 +111,7 @@ export class LogParser {
 
     // For regex parsing, we may not have all fields
     // Return partial log entry
-    return {
+    const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level: 'INFO',
       team: team || 'unknown',
@@ -107,6 +121,13 @@ export class LogParser {
       message: line,
       query: query || undefined,
     };
+
+    // Add token metrics if present
+    if (tokenInput !== null) entry.tokenInput = tokenInput;
+    if (tokenOutput !== null) entry.tokenOutput = tokenOutput;
+    if (tokenCost !== null) entry.tokenCost = tokenCost;
+
+    return entry;
   }
 
   /**

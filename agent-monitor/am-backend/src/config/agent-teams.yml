@@ -52,3 +52,9 @@ agent_teams:
         statusGroup: 2
         statusMapping:
           saved: "done"
+      - name: "agent_tokens"
+        pattern: 'Token usage \| input=(\d+) output=(\d+) \| session_id=([\w-]+) agent=(\w+)'
+        tokenInputGroup: 1
+        tokenOutputGroup: 2
+        sessionGroup: 3
+        agentGroup: 4

@@ -7,6 +7,9 @@ export interface LogEntry {
   status: 'pending' | 'running' | 'done' | 'timeout' | 'error';
   message: string;
   query?: string;
+  tokenInput?: number;
+  tokenOutput?: number;
+  tokenCost?: string;
   [key: string]: any; // Allow additional fields
 }
 
@@ -16,6 +19,8 @@ export interface AgentStatus {
   startedAt?: Date;
   elapsed?: number;
   detail?: string;
+  tokenInput?: number;
+  tokenOutput?: number;
 }
 
 export interface Session {
@@ -27,6 +32,12 @@ export interface Session {
   message?: string;
   endedAt?: Date;
   totalDuration?: number;
+  tokenMetrics?: {
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    totalCost: number;
+    agentBreakdown: Record<string, { input: number; output: number; cost: number }>;
+  };
 }
 
 export interface LogPattern {
@@ -37,6 +48,9 @@ export interface LogPattern {
   sessionGroup?: number;
   queryGroup?: number;
   statusMapping?: Record<string, string>;
+  tokenInputGroup?: number;
+  tokenOutputGroup?: number;
+  tokenCostGroup?: number;
 }
 
 export interface TeamConfig {

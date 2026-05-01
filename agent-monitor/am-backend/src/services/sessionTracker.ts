@@ -13,7 +13,7 @@ export class SessionTracker {
    * Process a log entry and update session state
    */
   async processLogEntry(entry: LogEntry): Promise<void> {
-    const { session_id, team, agent, status, message, query } = entry;
+    const { session_id, team, agent, status, message, query, tokenInput, tokenOutput, tokenCost } = entry;
 
     // Skip entries with unknown session_id
     if (session_id === 'unknown' || !session_id) {
@@ -30,11 +30,66 @@ export class SessionTracker {
         status: 'processing',
         agents: {},
         message: query || message,
+        tokenMetrics: {
+          totalInputTokens: 0,
+          totalOutputTokens: 0,
+          totalCost: 0,
+          agentBreakdown: {},
+        },
       };
       this.sessions.set(session_id, session);
     } else if (query && !session.message) {
       // Update session message if query is available
       session.message = query;
+    }
+
+    // Accumulate token metrics if present
+    if (tokenInput !== undefined && tokenOutput !== undefined) {
+      if (!session.tokenMetrics) {
+        session.tokenMetrics = {
+          totalInputTokens: 0,
+          totalOutputTokens: 0,
+          totalCost: 0,
+          agentBreakdown: {},
+        };
+      }
+
+      // Update totals
+      session.tokenMetrics.totalInputTokens += tokenInput;
+      session.tokenMetrics.totalOutputTokens += tokenOutput;
+
+      // If agent is known, update agent breakdown and agent status
+      if (agent) {
+        if (!session.tokenMetrics.agentBreakdown[agent]) {
+          session.tokenMetrics.agentBreakdown[agent] = { input: 0, output: 0, cost: 0 };
+        }
+        session.tokenMetrics.agentBreakdown[agent].input += tokenInput;
+        session.tokenMetrics.agentBreakdown[agent].output += tokenOutput;
+        if (tokenCost) {
+          session.tokenMetrics.agentBreakdown[agent].cost += parseFloat(tokenCost.replace('$', ''));
+        }
+
+        // Update agent status with token metrics
+        if (!session.agents[agent]) {
+          session.agents[agent] = {
+            agent,
+            status: 'pending',
+          };
+        }
+        if (!session.agents[agent].tokenInput) {
+          session.agents[agent].tokenInput = 0;
+        }
+        if (!session.agents[agent].tokenOutput) {
+          session.agents[agent].tokenOutput = 0;
+        }
+        session.agents[agent].tokenInput += tokenInput;
+        session.agents[agent].tokenOutput += tokenOutput;
+      }
+
+      // Update total cost if provided
+      if (tokenCost) {
+        session.tokenMetrics.totalCost += parseFloat(tokenCost.replace('$', ''));
+      }
     }
 
     // Update agent status

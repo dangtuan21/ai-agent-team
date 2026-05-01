@@ -253,11 +253,12 @@ export function Dashboard() {
 
                 <div className="p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-4">Agent Status</h3>
-                  <div className="grid grid-cols-4 gap-4 text-sm">
+                  <div className="grid grid-cols-5 gap-4 text-sm">
                     <div className="font-medium text-gray-900">Agent</div>
                     <div className="font-medium text-gray-900">Status</div>
                     <div className="font-medium text-gray-900">Started</div>
                     <div className="font-medium text-gray-900">Elapsed</div>
+                    <div className="font-medium text-gray-900">Tokens</div>
                     {Object.entries(selectedSession.agents).map(([agentName, agent]) => (
                       <>
                         <div className="text-gray-700">{agentName}</div>
@@ -270,9 +271,22 @@ export function Dashboard() {
                         <div className="text-gray-500">
                           {agent.elapsed !== undefined ? `${agent.elapsed.toFixed(2)}s` : '-'}
                         </div>
+                        <div className="text-gray-500">
+                          {(agent.tokenInput !== undefined || agent.tokenOutput !== undefined) ? (
+                            <span>{agent.tokenInput?.toLocaleString() || 0} / {agent.tokenOutput?.toLocaleString() || 0}</span>
+                          ) : '-'}
+                        </div>
                       </>
                     ))}
                   </div>
+                  {selectedSession.tokenMetrics && selectedSession.tokenMetrics.totalInputTokens > 0 && (
+                    <div className="mt-4 bg-blue-50 border border-blue-200 rounded p-3">
+                      <div className="text-sm font-semibold text-blue-900 mb-1">Total Token Usage</div>
+                      <div className="text-sm text-gray-700">
+                        {selectedSession.tokenMetrics.totalInputTokens.toLocaleString()} input / {selectedSession.tokenMetrics.totalOutputTokens.toLocaleString()} output
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (

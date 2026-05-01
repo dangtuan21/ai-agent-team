@@ -4,6 +4,8 @@ export interface AgentStatus {
   startedAt?: string;
   elapsed?: number;
   detail?: string;
+  tokenInput?: number;
+  tokenOutput?: number;
 }
 
 export interface Session {
@@ -15,6 +17,12 @@ export interface Session {
   message?: string;
   endedAt?: string;
   totalDuration?: number;
+  tokenMetrics?: {
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    totalCost: number;
+    agentBreakdown: Record<string, { input: number; output: number; cost: number }>;
+  };
 }
 
 export interface Team {

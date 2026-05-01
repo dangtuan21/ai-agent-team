@@ -38,9 +38,24 @@ export function SessionCard({ session }: SessionCardProps) {
             <span className={`capitalize ${agent.status === 'done' ? 'text-green-600' : agent.status === 'error' ? 'text-red-600' : 'text-gray-600'}`}>
               {agent.status}
             </span>
+            {(agent.tokenInput !== undefined || agent.tokenOutput !== undefined) && (
+              <span className="text-gray-500">
+                ({agent.tokenInput?.toLocaleString() || 0} / {agent.tokenOutput?.toLocaleString() || 0})
+              </span>
+            )}
           </div>
         ))}
       </div>
+
+      {/* Token Usage Section */}
+      {session.tokenMetrics && session.tokenMetrics.totalInputTokens > 0 && (
+        <div className="bg-blue-50 border border-blue-200 rounded p-2 mb-2">
+          <div className="text-xs font-semibold text-blue-900 mb-1">Total Token Usage</div>
+          <div className="text-xs text-gray-700">
+            {session.tokenMetrics.totalInputTokens.toLocaleString()} input / {session.tokenMetrics.totalOutputTokens.toLocaleString()} output
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -16,6 +16,8 @@ async def run_agent(
     tool_handler: Callable[[str, dict], Awaitable[str]],
     max_iterations: int = 10,
     max_tokens: int = 1024,
+    session_id: str = "",
+    agent_name: str = "",
 ) -> str:
     """Run an OpenAI tool-use loop until the model produces a final text response."""
     log.debug("Starting agent | model=%s max_tokens=%s tools=%s",
@@ -51,9 +53,11 @@ async def run_agent(
         if not response.choices:
             raise RuntimeError(f"OpenRouter returned no choices. Full response: {response}")
 
-        log.debug("Token usage | input=%s output=%s",
+        log.debug("Token usage | input=%s output=%s | session_id=%s agent=%s",
                   getattr(response.usage, 'prompt_tokens', 0),
-                  getattr(response.usage, 'completion_tokens', 0))
+                  getattr(response.usage, 'completion_tokens', 0),
+                  session_id,
+                  agent_name)
 
         msg = response.choices[0].message
         log.debug("Model response | finish_reason=%s tool_calls=%s",

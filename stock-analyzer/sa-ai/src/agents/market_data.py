@@ -33,6 +33,8 @@ async def run(query: str, symbol: str, session_id: str) -> str:
             user_message=f"Fetch and summarise market data for {symbol}. User query: {query}",
             tools=TOOLS,
             tool_handler=mcp.call_tool,
+            session_id=session_id,
+            agent_name="market_data",
         )
     log.info("Done | session_id=%s", session_id)
     return result
