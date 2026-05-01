@@ -1,0 +1,10 @@
+agent_teams:
+  sa-ai:
+    name: "sa-ai"
+    orchestrator: "orchestrator"
+    agents:
+      - name: "market_data"
+      - name: "technical"
+      - name: "fundamental"
+      - name: "sentiment"
+      - name: "risk"

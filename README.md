@@ -7,8 +7,8 @@ A multi-agent AI system for stock analysis with expert consultation features.
 This system consists of:
 - **SA-AI Backend**: Python/FastAPI backend that orchestrates 5 specialist AI agents for stock analysis
 - **SA-Frontend**: React frontend for stock analysis with chat interface
-- **APM Backend**: Node.js backend for agent performance monitoring
-- **APM Frontend**: React dashboard for monitoring agent activity
+- **Agent Monitor Backend**: Node.js/TypeScript backend for generic agent performance monitoring
+- **Agent Monitor Frontend**: React dashboard for real-time agent activity monitoring
 
 ## Quick Start
 
@@ -30,10 +30,14 @@ This system consists of:
      LOG_LEVEL=INFO
      LOG_FILE=/app/logs/sa-ai.log
      ```
-   - Create `apm/apm-backend/.env` with:
+   - Create `agent-monitor/am-backend/.env` with:
      ```
-     PORT=3040
-     SA_AI_LOG=/logs/sa-ai.log
+     PORT=4040
+     MONGODB_URL=mongodb://localhost:27017/am
+     LOG_DIRS=/logs
+     CONFIG_DIR=/app/config
+     AGENT_TIMEOUT=300
+     RETENTION_DAYS=7
      ```
 
 3. Start all services:
@@ -44,8 +48,10 @@ This system consists of:
 4. Access the services:
    - Stock Analyzer Frontend: http://localhost:6040
    - Stock Analyzer Backend API: http://localhost:5040/docs
-   - APM Frontend: http://localhost:2040
-   - APM Backend API: http://localhost:3040
+   - Agent Monitor Frontend: http://localhost:8040
+   - Agent Monitor Backend API: http://localhost:4040
+   - Agent Monitor SSE: http://localhost:4040/api/events
+   - MongoDB: mongodb://localhost:27017
 
 ### Troubleshooting
 
@@ -57,7 +63,7 @@ docker-compose up --build
 ```
 
 **Port already in use:**
-If ports 6040, 5040, 2040, or 3040 are already in use, modify the port mappings in `docker-compose.yml`.
+If ports 6040, 5040, 4040, 8040, or 27017 are already in use, modify the port mappings in `docker-compose.yml`.
 
 ## Features
 
@@ -94,9 +100,9 @@ agentic-ai/
 ├── stock-analyzer/
 │   ├── sa-ai/          # Python/FastAPI backend
 │   └── sa-frontend/     # React frontend
-├── apm/
-│   ├── apm-backend/    # Node.js backend
-│   └── apm-frontend/   # React dashboard
+├── agent-monitor/
+│   ├── am-backend/     # Node.js/TypeScript backend
+│   └── am-frontend/    # React dashboard
 ├── aws/                # AWS Lightsail deployment
 └── docker-compose.yml  # Local development
 ```
@@ -121,16 +127,17 @@ npm install
 npm run dev
 ```
 
-**APM Backend:**
+**Agent Monitor Backend:**
 ```bash
-cd apm/apm-backend
+cd agent-monitor/am-backend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
-**APM Frontend:**
+**Agent Monitor Frontend:**
 ```bash
-cd apm/apm-frontend
+cd agent-monitor/am-frontend
 npm install
 npm run dev
 ```
@@ -155,9 +162,13 @@ cd aws
 - `LOG_LEVEL`: Logging level (default: INFO)
 - `LOG_FILE`: Log file path
 
-### APM Backend
-- `PORT`: Server port (default: 3040)
-- `SA_AI_LOG`: Path to SA-AI log file for monitoring
+### Agent Monitor Backend
+- `PORT`: Server port (default: 4040)
+- `MONGODB_URL`: MongoDB connection string (default: mongodb://localhost:27017/am)
+- `LOG_DIRS`: Log directories to watch (comma-separated, default: /logs)
+- `CONFIG_DIR`: Directory containing agent-teams.yml (default: /app/config)
+- `AGENT_TIMEOUT`: Seconds before agent considered inactive (default: 300)
+- `RETENTION_DAYS`: Data retention period (default: 7)
 
 ## License
 

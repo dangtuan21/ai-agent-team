@@ -20,38 +20,55 @@ services:
       LOG_FILE: /app/logs/sa-ai.log
     volumes:
       - sa-ai-logs:/app/logs
+      - ./stock-analyzer/sa-ai/config:/app/config:ro
     ports:
       - "5040:5040"
     networks:
       - stock-network
 
-  apm-frontend:
-    build:
-      context: ./apm/apm-frontend
-    container_name: apm-frontend
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    volumes:
+      - mongodb-data:/data/db
     ports:
-      - "2040:80"
-    depends_on:
-      - apm-backend
+      - "27017:27017"
     networks:
       - stock-network
 
-  apm-backend:
+  am-backend:
     build:
-      context: ./apm/apm-backend
-    container_name: apm-backend
-    env_file: ./apm/apm-backend/.env
+      context: ./agent-monitor/am-backend
+    container_name: am-backend
+    env_file: ./agent-monitor/am-backend/.env
     environment:
-      SA_AI_LOG: /logs/sa-ai.log
+      MONGODB_URI: mongodb://mongodb:27017/am
+      LOG_DIRS: /logs
+      CONFIG_DIR: /app/config
     volumes:
       - sa-ai-logs:/logs:ro
+      - ./agent-monitor/am-backend/src/config:/app/config:ro
     ports:
-      - "3040:3040"
+      - "4040:4040"
+    depends_on:
+      - mongodb
+    networks:
+      - stock-network
+
+  am-frontend:
+    build:
+      context: ./agent-monitor/am-frontend
+    container_name: am-frontend
+    ports:
+      - "8040:80"
+    depends_on:
+      - am-backend
     networks:
       - stock-network
 
 volumes:
   sa-ai-logs:
+  mongodb-data:
 
 networks:
   stock-network:
