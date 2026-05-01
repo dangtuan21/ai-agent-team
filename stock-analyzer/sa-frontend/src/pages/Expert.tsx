@@ -6,33 +6,95 @@ import { useTheme } from "../hooks/useTheme"
 export default function Expert() {
   const [features, setFeatures] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [workStatus, setWorkStatus] = useState<"Active" | "Busy" | "Away">("Away")
+  const [statusLoading, setStatusLoading] = useState(false)
   const { token, user, logout, isAuthenticated } = useAuth()
   const { theme, toggle } = useTheme()
 
-  const handleLogout = () => {
+  const fetchWorkStatus = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/expert/workstatus`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setWorkStatus(data.workStatus)
+      }
+    } catch (error) {
+      console.error("Failed to fetch work status:", error)
+    }
+  }
+
+  const handleStatusChange = async (newStatus: "Active" | "Busy") => {
+    setStatusLoading(true)
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/expert/workstatus`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ workStatus: newStatus }),
+      })
+      if (response.ok) {
+        setWorkStatus(newStatus)
+      }
+    } catch (error) {
+      console.error("Failed to update work status:", error)
+    } finally {
+      setStatusLoading(false)
+    }
+  }
+
+  const handleLogout = async () => {
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+    } catch (error) {
+      console.error("Logout error:", error)
+    }
     logout()
     window.location.href = "/"
   }
 
   useEffect(() => {
-    async function fetchFeatures() {
+    async function fetchData() {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/expert/features`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        if (response.ok) {
-          const data = await response.json()
+        const [featuresRes, statusRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/api/expert/features`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+          fetch(`${API_BASE_URL}/api/expert/workstatus`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+        ])
+
+        if (featuresRes.ok) {
+          const data = await featuresRes.json()
           setFeatures(data.features)
         }
+
+        if (statusRes.ok) {
+          const data = await statusRes.json()
+          setWorkStatus(data.workStatus)
+        }
       } catch (error) {
-        console.error("Failed to fetch expert features:", error)
+        console.error("Failed to fetch expert data:", error)
       } finally {
         setLoading(false)
       }
     }
-    fetchFeatures()
+    fetchData()
   }, [token])
 
   return (
@@ -50,7 +112,23 @@ export default function Expert() {
             Stock Analyzer
           </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
+          {/* Work Status Display */}
+          <div className="flex items-center gap-2">
+            <div className={`w-2 h-2 rounded-full ${
+              workStatus === "Active" ? "bg-green-500" :
+              workStatus === "Busy" ? "bg-orange-500" :
+              "bg-gray-400"
+            }`} />
+            <span className={`text-sm font-medium ${
+              workStatus === "Active" ? "text-green-600 dark:text-green-400" :
+              workStatus === "Busy" ? "text-orange-600 dark:text-orange-400" :
+              "text-gray-500 dark:text-gray-400"
+            }`}>
+              {workStatus}
+            </span>
+          </div>
+
           {isAuthenticated ? (
             <>
               <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
@@ -82,6 +160,38 @@ export default function Expert() {
         <div className="mb-8">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Expert Features</h2>
           <p className="text-gray-600 dark:text-gray-400">Advanced tools and capabilities for expert users.</p>
+        </div>
+
+        {/* Work Status Controls */}
+        <div className="mb-8 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Work Status</h3>
+          <div className="flex gap-4">
+            <button
+              onClick={() => handleStatusChange("Active")}
+              disabled={statusLoading || workStatus === "Active"}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                workStatus === "Active"
+                  ? "bg-green-600 text-white cursor-default"
+                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-green-100 dark:hover:bg-green-900/30"
+              } ${statusLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+            >
+              Active
+            </button>
+            <button
+              onClick={() => handleStatusChange("Busy")}
+              disabled={statusLoading || workStatus === "Busy"}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                workStatus === "Busy"
+                  ? "bg-orange-600 text-white cursor-default"
+                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-orange-100 dark:hover:bg-orange-900/30"
+              } ${statusLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+            >
+              Busy
+            </button>
+          </div>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+            {workStatus === "Away" ? "You are currently Away (set automatically on logout)" : ""}
+          </p>
         </div>
 
         {loading ? (

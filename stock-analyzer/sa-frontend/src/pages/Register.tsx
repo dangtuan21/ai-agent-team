@@ -9,6 +9,7 @@ interface RegisterProps {
 export default function Register({ onRegister, onLogin }: RegisterProps) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
   const [role, setRole] = useState<"member" | "expert">("member")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -17,6 +18,12 @@ export default function Register({ onRegister, onLogin }: RegisterProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match")
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -81,18 +88,54 @@ export default function Register({ onRegister, onLogin }: RegisterProps) {
               />
             </div>
             <div>
-              <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="confirmPassword" className="sr-only">
+                Confirm Password
+              </label>
+              <input
+                id="confirmPassword"
+                name="confirmPassword"
+                type="password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                placeholder="Confirm Password"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Select Role
               </label>
-              <select
-                id="role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as "member" | "expert")}
-                className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-              >
-                <option value="member">Member - View history + Tag Experts</option>
-                <option value="expert">Expert - Access advanced features</option>
-              </select>
+              <div className="flex gap-6">
+                <label className="flex flex-col gap-1 cursor-pointer">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="role"
+                      value="member"
+                      checked={role === "member"}
+                      onChange={(e) => setRole(e.target.value as "member" | "expert")}
+                      className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                    />
+                    <span className="text-sm font-medium text-gray-700">Member</span>
+                  </div>
+                  <span className="text-xs text-gray-500 pl-6">Manage Account, Ask Experts</span>
+                </label>
+                <label className="flex flex-col gap-1 cursor-pointer">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="radio"
+                      name="role"
+                      value="expert"
+                      checked={role === "expert"}
+                      onChange={(e) => setRole(e.target.value as "member" | "expert")}
+                      className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                    />
+                    <span className="text-sm font-medium text-gray-700">Expert</span>
+                  </div>
+                  <span className="text-xs text-gray-500 pl-6">Answer questions</span>
+                </label>
+              </div>
             </div>
           </div>
 

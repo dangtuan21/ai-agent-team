@@ -220,16 +220,24 @@ async def register(req: RegisterRequest):
 async def login(req: LoginRequest):
     """Login and return JWT token."""
     db = await get_db()
-    
+
     user = await db.users.find_one({"email": req.email})
     if not user:
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    
+
     if not verify_password(req.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    
+
     token = create_token(str(user["_id"]), user["email"], user["role"])
-    
+
+    # Set work status to Active for experts
+    if user["role"] == "expert":
+        await db.works.update_one(
+            {"userEmail": user["email"]},
+            {"$set": {"workStatus": "Active", "updatedAt": datetime.utcnow()}},
+            upsert=True
+        )
+
     return {
         "token": token,
         "user": {
@@ -353,3 +361,82 @@ async def get_expert_features(user: dict = Depends(require_expert)):
             "Export reports"
         ]
     }
+
+
+class WorkStatusRequest(BaseModel):
+    workStatus: str
+
+
+class WorkStatusResponse(BaseModel):
+    userEmail: str
+    workStatus: str
+    updatedAt: str
+
+
+@app.get("/api/expert/workstatus", response_model=WorkStatusResponse)
+async def get_work_status(user: dict = Depends(require_expert)):
+    """Get current expert's work status."""
+    db = await get_db()
+    work_doc = await db.works.find_one({"userEmail": user["email"]})
+
+    if not work_doc:
+        # Default to Away if not set
+        return WorkStatusResponse(
+            userEmail=user["email"],
+            workStatus="Away",
+            updatedAt=datetime.utcnow().isoformat()
+        )
+
+    return WorkStatusResponse(
+        userEmail=work_doc["userEmail"],
+        workStatus=work_doc["workStatus"],
+        updatedAt=work_doc["updatedAt"].isoformat()
+    )
+
+
+@app.get("/api/expert/all-workstatus")
+async def get_all_work_status(user: dict = Depends(require_member_or_higher)):
+    """Get all expert work statuses (for members to see who is available)."""
+    db = await get_db()
+    work_docs = await db.works.find().to_list(length=100)
+
+    return [
+        {
+            "userEmail": doc["userEmail"],
+            "workStatus": doc["workStatus"],
+            "updatedAt": doc["updatedAt"].isoformat()
+        }
+        for doc in work_docs
+    ]
+
+
+@app.put("/api/expert/workstatus")
+async def update_work_status(req: WorkStatusRequest, user: dict = Depends(require_expert)):
+    """Update expert's work status (Active/Busy)."""
+    if req.workStatus not in ["Active", "Busy"]:
+        raise HTTPException(status_code=400, detail="Invalid work status")
+
+    db = await get_db()
+    await db.works.update_one(
+        {"userEmail": user["email"]},
+        {"$set": {"workStatus": req.workStatus, "updatedAt": datetime.utcnow()}},
+        upsert=True
+    )
+
+    return {"message": "Work status updated successfully"}
+
+
+@app.post("/api/auth/logout")
+async def logout(user: dict = Depends(get_current_user)):
+    """Logout and set work status to Away for experts."""
+    db = await get_db()
+
+    # Set work status to Away for experts
+    if user["role"] == "expert":
+        await db.works.update_one(
+            {"userEmail": user["email"]},
+            {"$set": {"workStatus": "Away", "updatedAt": datetime.utcnow()}},
+            upsert=True
+        )
+
+    return {"message": "Logged out successfully"}
