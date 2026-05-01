@@ -273,7 +273,7 @@ export function Dashboard() {
                         </div>
                         <div className="text-gray-500">
                           {(agent.tokenInput !== undefined || agent.tokenOutput !== undefined) ? (
-                            <span>{agent.tokenInput?.toLocaleString() || 0} / {agent.tokenOutput?.toLocaleString() || 0}</span>
+                            <span>{(agent.tokenInput || 0) + (agent.tokenOutput || 0)} ({agent.tokenInput?.toLocaleString() || 0} / {agent.tokenOutput?.toLocaleString() || 0})</span>
                           ) : '-'}
                         </div>
                       </>
@@ -283,7 +283,7 @@ export function Dashboard() {
                     <div className="mt-4 bg-blue-50 border border-blue-200 rounded p-3">
                       <div className="text-sm font-semibold text-blue-900 mb-1">Total Token Usage</div>
                       <div className="text-sm text-gray-700">
-                        {selectedSession.tokenMetrics.totalInputTokens.toLocaleString()} input / {selectedSession.tokenMetrics.totalOutputTokens.toLocaleString()} output
+                        {(selectedSession.tokenMetrics.totalInputTokens + selectedSession.tokenMetrics.totalOutputTokens).toLocaleString()} total ({selectedSession.tokenMetrics.totalInputTokens.toLocaleString()} input / {selectedSession.tokenMetrics.totalOutputTokens.toLocaleString()} output)
                       </div>
                     </div>
                   )}
