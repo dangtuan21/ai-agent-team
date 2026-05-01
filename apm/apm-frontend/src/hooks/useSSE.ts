@@ -104,7 +104,41 @@ export function useSSE(): SSEState {
             const q = prev.get(event.queryId)
             if (!q) return prev
 
-            // Move to recent list
+            // Check if all agents are done
+            const allAgentsDone = Object.values(q.agents).every(agent => agent.status === "done")
+            
+            if (!allAgentsDone) {
+              // Not all agents done yet, set a timeout to force move after delay
+              setTimeout(() => {
+                setRunning((current) => {
+                  const currentQ = current.get(event.queryId)
+                  if (!currentQ) return current
+                  
+                  const row: QueryRow = {
+                    id: currentQ.id,
+                    queryText: currentQ.queryText,
+                    symbol: currentQ.symbol ?? null,
+                    status: event.status,
+                    startedAt: currentQ.startedAt,
+                    endedAt: event.ts,
+                    durationMs: event.durationMs,
+                  }
+                  setRecent((r) => {
+                    if (r.some((x) => x.id === row.id)) return r
+                    return [row, ...r].slice(0, 50)
+                  })
+                  
+                  const next = new Map(current)
+                  next.delete(event.queryId)
+                  return next
+                })
+              }, 3000) // 3 second timeout fallback
+              
+              // Keep in running for now
+              return prev
+            }
+
+            // All agents done, move to recent immediately
             const row: QueryRow = {
               id: q.id,
               queryText: q.queryText,

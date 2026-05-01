@@ -74,6 +74,7 @@ export const saAiConfig: ParserConfig = {
         const tools = raw.split(",").map((s) => s.trim().replace(/['"]/g, ""))
         const agent = agentFromTools(tools)
         captured["agent"] = agent
+        // Use just agent as session key (queryId is in global state)
         return agent
       },
       actions: [
@@ -155,6 +156,7 @@ export const saAiConfig: ParserConfig = {
         const tools = raw.split(",").map((s) => s.trim().replace(/['"]/g, ""))
         const agent = agentFromTools(tools)
         captured["agent"] = agent
+        // Use just agent as session key (queryId is in global state)
         return agent
       },
       actions: [

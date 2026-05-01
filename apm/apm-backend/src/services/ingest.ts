@@ -11,6 +11,10 @@ import type {
 } from "../types";
 
 export async function ingestEvent(event: AnyEvent): Promise<void> {
+  const agent = (event as any).agent || "N/A";
+  const status = (event as any).status || "N/A";
+  console.log("[INGEST]", event.type, "queryId:", event.queryId?.slice(0,8), "agent:", agent, "status:", status);
+  
   // Ensure parent query row always exists before any child insert
   await ensureQuery(event.queryId, event.ts);
 
@@ -58,24 +62,23 @@ async function handleQueryEnd(e: QueryEndEvent): Promise<void> {
 async function handleAgentUpdate(e: AgentUpdateEvent): Promise<void> {
   const existing = await AgentRun.findOne({ queryId: e.queryId, agentName: e.agent });
 
-  if (!existing) {
-    await AgentRun.create({
-      id: uuid(),
-      queryId: e.queryId,
-      agentName: e.agent,
-      status: e.status,
-      startedAt: new Date(e.ts)
-    });
-    return;
-  }
-
   const terminal = ["done", "timeout", "error"].includes(e.status);
+  const hasData = e.inputTokens || e.outputTokens || e.iterations || e.durationMs;
+
   const updateData: any = {
     status: e.status,
-    inputTokens: (existing.inputTokens || 0) + (e.inputTokens || 0),
-    outputTokens: (existing.outputTokens || 0) + (e.outputTokens || 0),
-    llmIters: e.iterations || existing.llmIters
   };
+
+  // Only accumulate tokens/iterations if they exist in the event
+  if (e.inputTokens !== undefined) {
+    updateData.inputTokens = (existing?.inputTokens || 0) + e.inputTokens;
+  }
+  if (e.outputTokens !== undefined) {
+    updateData.outputTokens = (existing?.outputTokens || 0) + e.outputTokens;
+  }
+  if (e.iterations !== undefined) {
+    updateData.llmIters = e.iterations;
+  }
 
   if (terminal) {
     updateData.endedAt = new Date(e.ts);
@@ -86,10 +89,28 @@ async function handleAgentUpdate(e: AgentUpdateEvent): Promise<void> {
     updateData.errorMsg = e.error;
   }
 
-  await AgentRun.updateOne(
-    { queryId: e.queryId, agentName: e.agent },
-    { $set: updateData }
-  );
+  // Only create document if we have meaningful data (terminal state or has tokens/iterations)
+  // Don't create for initial "running" state with no data
+  if (!existing && (terminal || hasData)) {
+    await AgentRun.create({
+      id: uuid(),
+      queryId: e.queryId,
+      agentName: e.agent,
+      status: e.status,
+      startedAt: new Date(e.ts),
+      inputTokens: e.inputTokens || 0,
+      outputTokens: e.outputTokens || 0,
+      llmIters: e.iterations || 0,
+      ...(terminal && { endedAt: new Date(e.ts), durationMs: e.durationMs }),
+      ...(e.error && { errorMsg: e.error })
+    });
+  } else if (existing) {
+    // Update existing document
+    await AgentRun.updateOne(
+      { queryId: e.queryId, agentName: e.agent },
+      { $set: updateData }
+    );
+  }
 }
 
 async function handleToolCall(e: ToolCallEvent): Promise<void> {
