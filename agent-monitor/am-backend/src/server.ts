@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import express, { Request, Response } from 'express';
 import cors from 'cors';
-import { MongoDB } from './db/mongodb.js';
 import { LogWatcher } from './logWatcher/watcher.js';
 import { TeamDiscovery } from './services/teamDiscovery.js';
 import { SessionTracker } from './services/sessionTracker.js';
@@ -10,7 +9,6 @@ import { createRoutes } from './api/routes.js';
 import { LogEntry } from './types/index.js';
 
 const PORT = process.env.PORT || 4040;
-const MONGODB_URL = process.env.MONGODB_URL || 'mongodb://localhost:27017/am';
 const LOG_DIRS = (process.env.LOG_DIRS || '/logs').split(',');
 const CONFIG_DIR = process.env.CONFIG_DIR || './config';
 
@@ -22,8 +20,6 @@ async function startServer() {
   app.use(express.json());
 
   // Initialize services
-  const mongodb = MongoDB.getInstance();
-  await mongodb.connect(MONGODB_URL);
 
   const teamDiscovery = new TeamDiscovery(CONFIG_DIR);
   await teamDiscovery.loadConfigs();
@@ -42,12 +38,14 @@ async function startServer() {
     await sessionTracker.processLogEntry(entry);
 
     // Broadcast SSE event
-    const session = sessionTracker.getSession(entry.session_id);
-    if (session) {
-      sseServer.broadcast({
-        type: 'session_update',
-        data: session,
-      });
+    if (entry.session_id) {
+      const session = sessionTracker.getSession(entry.session_id);
+      if (session) {
+        sseServer.broadcast({
+          type: 'session_update',
+          data: session,
+        });
+      }
     }
   });
 
@@ -78,7 +76,6 @@ async function startServer() {
   process.on('SIGINT', async () => {
     console.log('Shutting down...');
     logWatcher.stop();
-    await mongodb.disconnect();
     process.exit(0);
   });
 }

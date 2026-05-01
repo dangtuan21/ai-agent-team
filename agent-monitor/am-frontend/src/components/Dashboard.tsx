@@ -154,7 +154,7 @@ export function Dashboard() {
                               className="w-full px-4 py-3 text-left hover:bg-gray-50 transition"
                             >
                               <div className="flex items-center justify-between mb-2">
-                                <span className="font-mono text-sm font-medium">{session.session_id}</span>
+                                <span className="font-medium text-sm text-gray-900">{session.message || session.session_id}</span>
                                 <div className="flex items-center gap-2">
                                   <span className={`text-xs capitalize ${statusColors[session.status]}`}>
                                     {session.status}
@@ -198,7 +198,7 @@ export function Dashboard() {
                               className="w-full px-4 py-3 text-left hover:bg-gray-50 transition"
                             >
                               <div className="flex items-center justify-between mb-2">
-                                <span className="font-mono text-sm font-medium">{session.session_id}</span>
+                                <span className="font-medium text-sm text-gray-900">{session.message || session.session_id}</span>
                                 <div className="flex items-center gap-2">
                                   <span className={`text-xs capitalize ${statusColors[session.status]}`}>
                                     {session.status}
@@ -237,7 +237,7 @@ export function Dashboard() {
                 <div className="px-6 py-4 border-b border-gray-200">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-xl font-semibold text-gray-900">{selectedSession.session_id}</h2>
+                      <h2 className="text-xl font-semibold text-gray-900">{selectedSession.message || selectedSession.session_id}</h2>
                       <p className="text-sm text-gray-500 mt-1">
                         Started: {new Date(selectedSession.startedAt).toLocaleString()}
                         {selectedSession.endedAt && (

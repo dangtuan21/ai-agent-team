@@ -52,8 +52,9 @@ export class LogParser {
     let agent: string | null = null;
     let status: 'pending' | 'running' | 'done' | 'timeout' | 'error' = this.defaultStatus as any;
     let session_id: string | null = null;
+    let query: string | null = null;
 
-    // Try each pattern from team config
+    // Try each pattern from team config - accumulate info across all matches
     for (const patternConfig of this.patterns) {
       try {
         const pattern = new RegExp(patternConfig.pattern, 'i');
@@ -79,14 +80,23 @@ export class LogParser {
           if (patternConfig.sessionGroup !== undefined && match[patternConfig.sessionGroup]) {
             session_id = match[patternConfig.sessionGroup];
           }
+
+          // Extract query if pattern has query group
+          if (patternConfig.queryGroup !== undefined && match[patternConfig.queryGroup]) {
+            query = match[patternConfig.queryGroup];
+          }
         }
       } catch (e) {
         console.error(`Invalid pattern ${patternConfig.name}:`, e);
       }
     }
 
-    // Require both agent and session_id to create a log entry
-    if (!agent || !session_id) return null;
+    // Require at least agent or session_id to create a log entry
+    // This allows patterns to accumulate info across multiple matches
+    if (!agent && !session_id && !query) return null;
+
+    // Skip orchestrator - it's not a specialist agent
+    if (agent === 'orchestrator') return null;
 
     // For regex parsing, we may not have all fields
     // Return partial log entry
@@ -94,10 +104,11 @@ export class LogParser {
       timestamp: new Date().toISOString(),
       level: 'INFO',
       team: team || 'unknown',
-      session_id,
-      agent,
+      session_id: session_id || undefined, // Don't use default "unknown"
+      agent: agent || undefined,
       status,
       message: line,
+      query: query || undefined,
     };
   }
 

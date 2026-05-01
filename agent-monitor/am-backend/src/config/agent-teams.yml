@@ -10,15 +10,26 @@ agent_teams:
       - name: "risk"
     logPatterns:
       - name: "agent_status"
-        pattern: '\[(INFO|DEBUG)\] agent\.(\w+) — (\w+)'
+        pattern: '\d{2}:\d{2}:\d{2} \[(INFO|DEBUG)\] agent\.(\w+) .*? (\w+) \|'
         agentGroup: 2
         statusGroup: 3
         statusMapping:
           done: "done"
+          Done: "done"
           running: "running"
+          Running: "running"
           starting: "running"
+          Starting: "running"
           error: "error"
+          Error: "error"
           failed: "error"
-      - name: "agent_status_with_symbol"
-        pattern: 'symbol=(\w+)'
+          Failed: "error"
+      - name: "session_id"
+        pattern: 'session_id=([a-f0-9-]{36})'
         sessionGroup: 1
+      - name: "orchestrator_query"
+        pattern: '\d{2}:\d{2}:\d{2} \[INFO\] agent\.orchestrator .* Query received: ([^|]+)'
+        queryGroup: 1
+      - name: "orchestrator_spawning"
+        pattern: '\d{2}:\d{2}:\d{2} \[INFO\] agent\.orchestrator .* for (\w+)'
+        queryGroup: 1

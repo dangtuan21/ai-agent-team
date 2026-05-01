@@ -26,23 +26,12 @@ services:
     networks:
       - stock-network
 
-  mongodb:
-    image: mongo:7
-    container_name: mongodb
-    volumes:
-      - mongodb-data:/data/db
-    ports:
-      - "27017:27017"
-    networks:
-      - stock-network
-
   am-backend:
     build:
       context: ./agent-monitor/am-backend
     container_name: am-backend
     env_file: ./agent-monitor/am-backend/.env
     environment:
-      MONGODB_URI: mongodb://mongodb:27017/am
       LOG_DIRS: /logs
       CONFIG_DIR: /app/config
     volumes:
@@ -50,8 +39,6 @@ services:
       - ./agent-monitor/am-backend/src/config:/app/config:ro
     ports:
       - "4040:4040"
-    depends_on:
-      - mongodb
     networks:
       - stock-network
 
@@ -68,7 +55,6 @@ services:
 
 volumes:
   sa-ai-logs:
-  mongodb-data:
 
 networks:
   stock-network:

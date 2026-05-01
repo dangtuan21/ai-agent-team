@@ -1,6 +1,5 @@
 import { Session, AgentStatus, LogEntry } from '../types/index.js';
-import { TeamDiscovery } from './teamDiscovery.js';
-import mongodb from '../db/mongodb.js';
+import { TeamDiscovery } from '../services/teamDiscovery.js';
 
 export class SessionTracker {
   private sessions: Map<string, Session> = new Map();
@@ -14,7 +13,12 @@ export class SessionTracker {
    * Process a log entry and update session state
    */
   async processLogEntry(entry: LogEntry): Promise<void> {
-    const { session_id, team, agent, status } = entry;
+    const { session_id, team, agent, status, message, query } = entry;
+
+    // Skip entries with unknown session_id
+    if (session_id === 'unknown' || !session_id) {
+      return;
+    }
 
     // Get or create session
     let session = this.sessions.get(session_id);
@@ -23,25 +27,29 @@ export class SessionTracker {
         session_id,
         team,
         startedAt: new Date(entry.timestamp),
-        status: 'waiting',
+        status: 'processing',
         agents: {},
+        message: query || message,
       };
-      
-      // Initialize agents from team config
-      const teamAgents = this.teamDiscovery.getTeamAgents(team);
-      for (const agentName of teamAgents) {
-        session.agents[agentName] = {
-          agent: agentName,
-          status: 'pending',
-        };
-      }
-      
       this.sessions.set(session_id, session);
-      await this.saveSession(session);
+    } else if (query && !session.message) {
+      // Update session message if query is available
+      session.message = query;
     }
 
     // Update agent status
-    if (session.agents[agent]) {
+    if (agent && agent !== 'orchestrator') {
+      // Skip orchestrator - it's not a specialist agent
+      // Initialize agent if not exists
+      if (!session.agents[agent]) {
+        session.agents[agent] = {
+          agent,
+          status: 'pending',
+          startedAt: undefined,
+          elapsed: undefined,
+        };
+      }
+
       // Status priority: error > done > timeout > running > pending
       const statusPriority = {
         'error': 5,
@@ -50,10 +58,10 @@ export class SessionTracker {
         'running': 2,
         'pending': 1,
       };
-      
+
       const currentPriority = statusPriority[session.agents[agent].status] || 0;
       const newPriority = statusPriority[status] || 0;
-      
+
       if (newPriority >= currentPriority) {
         session.agents[agent].status = status;
         if (status === 'running') {
@@ -78,9 +86,6 @@ export class SessionTracker {
       session.endedAt = new Date(entry.timestamp);
       session.totalDuration = (session.endedAt.getTime() - session.startedAt.getTime()) / 1000;
     }
-
-    await this.saveSession(session);
-    await this.saveAgentEvent(entry);
   }
 
   /**
@@ -108,7 +113,14 @@ export class SessionTracker {
    * Get session by ID
    */
   getSession(session_id: string): Session | undefined {
-    return this.sessions.get(session_id);
+    const session = this.sessions.get(session_id);
+    if (session) {
+      return {
+        ...session,
+        agents: this.filterAgents(session.agents),
+      };
+    }
+    return undefined;
   }
 
   /**
@@ -117,6 +129,10 @@ export class SessionTracker {
   getTeamSessions(team: string): Session[] {
     return Array.from(this.sessions.values())
       .filter(s => s.team === team && !s.session_id.startsWith('2026-'))
+      .map(session => ({
+        ...session,
+        agents: this.filterAgents(session.agents),
+      }))
       .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
   }
 
@@ -126,42 +142,24 @@ export class SessionTracker {
   getAllSessions(): Session[] {
     return Array.from(this.sessions.values())
       .filter(s => !s.session_id.startsWith('2026-'))
+      .map(session => ({
+        ...session,
+        agents: this.filterAgents(session.agents),
+      }))
       .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
   }
 
   /**
-   * Save session to MongoDB
+   * Filter out orchestrator and unknown agents
    */
-  private async saveSession(session: Session): Promise<void> {
-    try {
-      const { Session: SessionModel } = mongodb.models;
-      await SessionModel.findOneAndUpdate(
-        { session_id: session.session_id },
-        session,
-        { upsert: true, new: true }
-      );
-    } catch (error) {
-      console.error('Error saving session to MongoDB:', error);
+  private filterAgents(agents: Record<string, AgentStatus>): Record<string, AgentStatus> {
+    const filtered: Record<string, AgentStatus> = {};
+    for (const [key, agent] of Object.entries(agents)) {
+      if (key !== 'orchestrator' && key !== 'unknown') {
+        filtered[key] = agent;
+      }
     }
-  }
-
-  /**
-   * Save agent event to MongoDB
-   */
-  private async saveAgentEvent(entry: LogEntry): Promise<void> {
-    try {
-      const { AgentEvent } = mongodb.models;
-      await AgentEvent.create({
-        session_id: entry.session_id,
-        team: entry.team,
-        agent: entry.agent,
-        status: entry.status,
-        timestamp: new Date(entry.timestamp),
-        detail: entry.message,
-      });
-    } catch (error) {
-      console.error('Error saving agent event to MongoDB:', error);
-    }
+    return filtered;
   }
 
   /**

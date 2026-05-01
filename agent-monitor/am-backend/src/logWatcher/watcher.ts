@@ -90,10 +90,14 @@ export class LogWatcher {
       const content = fs.readFileSync(path, 'utf-8');
       const lines = content.split('\n');
 
+      let processedCount = 0;
       for (const line of lines) {
-        const entry = this.parser.parse(line, this.team);
-        if (entry) {
-          this.notifyHandlers(entry);
+        if (line.trim()) {
+          const entry = this.parser.parse(line, this.team);
+          if (entry) {
+            processedCount++;
+            this.notifyHandlers(entry);
+          }
         }
       }
     } catch (error) {

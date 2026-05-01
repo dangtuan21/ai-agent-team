@@ -2,6 +2,7 @@
 import asyncio
 import os
 import re
+import uuid
 from core.model_router import get_client_and_model
 from core.mcp_client import MCPClient
 from core.logger import get_logger
@@ -133,15 +134,16 @@ async def _synthesise(query: str, symbol: str, results: dict[str, str]) -> str:
 
 async def run(query: str, verbose: bool = True) -> tuple[str, str]:
     """Main entry point. Returns (symbol, recommendation)."""
-    log.info("Query received: %s", query)
+    session_id = str(uuid.uuid4())
+    log.info("Query received: %s | session_id=%s", query, session_id)
     symbol = await _extract_symbol(query)
-    log.info("Ticker identified: %s", symbol)
+    log.info("Ticker identified: %s | session_id=%s", symbol, session_id)
 
     if verbose:
         print(f"\n[Orchestrator] Ticker identified: {symbol}\n")
 
     timeout = float(os.getenv("AGENT_TIMEOUT", "60"))
-    log.info("Spawning 5 agents in parallel for %s (timeout=%ss each)", symbol, timeout)
+    log.info("Spawning 5 agents in parallel for %s (timeout=%ss each) | session_id=%s", symbol, timeout, session_id)
 
     agent_names = ["market_data", "technical", "fundamental", "sentiment", "risk"]
     tracker = AgentStatusTracker(agent_names)
@@ -153,21 +155,21 @@ async def run(query: str, verbose: bool = True) -> tuple[str, str]:
             tracker.mark_done(name)
             return result
         except asyncio.TimeoutError:
-            log.warning("Agent %s timed out after %ss", name, timeout)
+            log.warning("Agent %s timed out after %ss | session_id=%s", name, timeout, session_id)
             tracker.mark_timeout(name, timeout)
             return f"[Agent timed out after {timeout}s — skipped]"
         except Exception as exc:
-            log.error("Agent %s error: %s", name, exc)
+            log.error("Agent %s error: %s | session_id=%s", name, exc, session_id)
             tracker.mark_error(name, str(exc))
             return f"[Agent error: {exc}]"
 
     tracker.start()
     raw_results = await asyncio.gather(
-        _tracked("market_data",  market_data_agent.run(query, symbol)),
-        _tracked("technical",    technical_agent.run(query, symbol)),
-        _tracked("fundamental",  fundamental_agent.run(query, symbol)),
-        _tracked("sentiment",    sentiment_agent.run(query, symbol)),
-        _tracked("risk",         risk_agent.run(query, symbol)),
+        _tracked("market_data",  market_data_agent.run(query, symbol, session_id)),
+        _tracked("technical",    technical_agent.run(query, symbol, session_id)),
+        _tracked("fundamental",  fundamental_agent.run(query, symbol, session_id)),
+        _tracked("sentiment",    sentiment_agent.run(query, symbol, session_id)),
+        _tracked("risk",         risk_agent.run(query, symbol, session_id)),
     )
     tracker.stop()
 
@@ -178,8 +180,9 @@ async def run(query: str, verbose: bool = True) -> tuple[str, str]:
     if verbose:
         print("\n[Orchestrator] Synthesising...\n")
 
+    log.info("Synthesising results for %s | session_id=%s", symbol, session_id)
     recommendation = await _synthesise(query, symbol, results)
-    log.info("Recommendation ready for %s", symbol)
+    log.info("Recommendation ready for %s | session_id=%s", symbol, session_id)
 
     # Persist to memory (best-effort)
     try:
@@ -189,7 +192,7 @@ async def run(query: str, verbose: bool = True) -> tuple[str, str]:
                 "query": query,
                 "result": recommendation,
             })
-        log.debug("Analysis saved to memory for %s", symbol)
+        log.info("Analysis saved to memory for %s | session_id=%s", symbol, session_id)
     except Exception as e:
         log.warning("Failed to save analysis to memory: %s", e)
 

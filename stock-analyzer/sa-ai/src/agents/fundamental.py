@@ -24,12 +24,12 @@ TOOLS = [
 ]
 
 
-async def run(query: str, symbol: str) -> str:
-    log.info("Starting | symbol=%s", symbol)
+async def run(query: str, symbol: str, session_id: str) -> str:
+    log.info("Starting | session_id=%s", session_id)
     client, model = get_client_and_model("fundamental")
-    log.debug("Using model=%s server=%s", model, STOCK_DATA_SERVER)
+    log.debug("Using model=%s server=%s | session_id=%s", model, STOCK_DATA_SERVER, session_id)
     async with MCPClient(STOCK_DATA_SERVER) as mcp:
-        log.debug("MCP server connected")
+        log.debug("MCP server connected | session_id=%s", session_id)
         result = await run_agent(
             client=client, model=model,
             system_prompt=SYSTEM_PROMPT,
@@ -37,5 +37,5 @@ async def run(query: str, symbol: str) -> str:
             tools=TOOLS,
             tool_handler=mcp.call_tool,
         )
-    log.info("Done | symbol=%s", symbol)
+    log.info("Done | session_id=%s", session_id)
     return result

@@ -2,10 +2,11 @@ export interface LogEntry {
   timestamp: string;
   level: string;
   team: string;
-  session_id: string;
-  agent: string;
+  session_id?: string;
+  agent?: string;
   status: 'pending' | 'running' | 'done' | 'timeout' | 'error';
   message: string;
+  query?: string;
   [key: string]: any; // Allow additional fields
 }
 
@@ -34,6 +35,7 @@ export interface LogPattern {
   agentGroup?: number;
   statusGroup?: number;
   sessionGroup?: number;
+  queryGroup?: number;
   statusMapping?: Record<string, string>;
 }
 
