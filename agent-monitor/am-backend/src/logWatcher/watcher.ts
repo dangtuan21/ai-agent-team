@@ -1,6 +1,6 @@
 import chokidar from 'chokidar';
 import { LogParser } from './parser.js';
-import { LogEntry } from '../types/index.js';
+import { LogEntry, LogPattern } from '../types/index.js';
 
 export type LogEntryHandler = (entry: LogEntry) => void;
 
@@ -10,9 +10,9 @@ export class LogWatcher {
   private logDirs: string[];
   private handlers: LogEntryHandler[] = [];
 
-  constructor(logDirs: string[]) {
+  constructor(logDirs: string[], patterns: LogPattern[] = [], private team?: string) {
     this.logDirs = logDirs;
-    this.parser = new LogParser();
+    this.parser = new LogParser(patterns);
   }
 
   /**
@@ -91,7 +91,7 @@ export class LogWatcher {
       const lines = content.split('\n');
 
       for (const line of lines) {
-        const entry = this.parser.parse(line);
+        const entry = this.parser.parse(line, this.team);
         if (entry) {
           this.notifyHandlers(entry);
         }
@@ -122,9 +122,9 @@ export class LogWatcher {
   }
 
   /**
-   * Get the parser instance (for custom pattern configuration)
+   * Set log patterns
    */
-  getParser(): LogParser {
-    return this.parser;
+  setPatterns(patterns: LogPattern[]): void {
+    this.parser.setPatterns(patterns);
   }
 }

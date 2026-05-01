@@ -108,10 +108,11 @@ export function Dashboard() {
                 {teams.map((team) => (
                   <button
                     key={team.name}
-                    onClick={() => setSelectedTeam(team.name)}
-                    className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition ${
-                      selectedTeam === team.name ? 'bg-blue-50' : ''
-                    }`}
+                    onClick={() => {
+                      console.log('Selected team:', team.name);
+                      setSelectedTeam(team.name);
+                    }}
+                    className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition border-l-4 ${selectedTeam === team.name ? 'bg-blue-50 border-blue-500' : 'border-transparent'}`}
                   >
                     <div className="font-medium text-gray-900">{team.name}</div>
                     <div className="text-sm text-gray-500">{team.agents.length} agents</div>
@@ -140,10 +141,11 @@ export function Dashboard() {
                           return (
                             <button
                               key={session.session_id}
-                              onClick={() => setSelectedSession(session)}
-                              className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition ${
-                                selectedSession?.session_id === session.session_id ? 'bg-blue-50' : ''
-                              }`}
+                              onClick={() => {
+                                console.log('Selected session:', session.session_id);
+                                setSelectedSession(session);
+                              }}
+                              className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition border-l-4 ${selectedSession?.session_id === session.session_id ? 'bg-blue-50 border-blue-500' : 'border-transparent'}`}
                             >
                               <div className="flex items-center justify-between mb-2">
                                 <span className="font-mono text-sm font-medium">{session.session_id}</span>
@@ -181,10 +183,11 @@ export function Dashboard() {
                           return (
                             <button
                               key={session.session_id}
-                              onClick={() => setSelectedSession(session)}
-                              className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition ${
-                                selectedSession?.session_id === session.session_id ? 'bg-blue-50' : ''
-                              }`}
+                              onClick={() => {
+                                console.log('Selected session:', session.session_id);
+                                setSelectedSession(session);
+                              }}
+                              className={`w-full px-4 py-3 text-left hover:bg-gray-50 transition border-l-4 ${selectedSession?.session_id === session.session_id ? 'bg-blue-50 border-blue-500' : 'border-transparent'}`}
                             >
                               <div className="flex items-center justify-between mb-2">
                                 <span className="font-mono text-sm font-medium">{session.session_id}</span>

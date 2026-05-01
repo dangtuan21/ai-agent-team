@@ -8,3 +8,17 @@ agent_teams:
       - name: "fundamental"
       - name: "sentiment"
       - name: "risk"
+    logPatterns:
+      - name: "agent_status"
+        pattern: '\[(INFO|DEBUG)\] agent\.(\w+) — (\w+)'
+        agentGroup: 2
+        statusGroup: 3
+        statusMapping:
+          done: "done"
+          running: "running"
+          starting: "running"
+          error: "error"
+          failed: "error"
+      - name: "agent_status_with_symbol"
+        pattern: 'symbol=(\w+)'
+        sessionGroup: 1

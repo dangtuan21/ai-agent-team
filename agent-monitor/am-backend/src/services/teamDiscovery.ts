@@ -38,10 +38,26 @@ export class TeamDiscovery {
   }
 
   /**
-   * Get all team configurations
+   * Get all teams
    */
   getAllTeams(): Map<string, TeamConfig> {
     return this.teams;
+  }
+
+  /**
+   * Get agents for a team
+   */
+  getTeamAgents(teamName: string): string[] {
+    const team = this.teams.get(teamName);
+    return team ? team.agents.map(a => a.name) : [];
+  }
+
+  /**
+   * Get log patterns for a team
+   */
+  getTeamLogPatterns(teamName: string): any[] {
+    const team = this.teams.get(teamName);
+    return team?.logPatterns || [];
   }
 
   /**
@@ -49,14 +65,6 @@ export class TeamDiscovery {
    */
   hasTeam(name: string): boolean {
     return this.teams.has(name);
-  }
-
-  /**
-   * Get agent names for a team
-   */
-  getTeamAgents(name: string): string[] {
-    const team = this.teams.get(name);
-    return team?.agents.map(a => a.name) || [];
   }
 
   /**

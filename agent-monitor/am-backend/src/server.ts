@@ -30,7 +30,12 @@ async function startServer() {
 
   const sessionTracker = new SessionTracker(teamDiscovery);
   const sseServer = new SSEServer();
-  const logWatcher = new LogWatcher(LOG_DIRS);
+  
+  // Get patterns from first team (for now - could be per-directory)
+  const allTeams = Array.from(teamDiscovery.getAllTeams().values());
+  const patterns = allTeams.length > 0 ? (allTeams[0].logPatterns || []) : [];
+  const teamName = allTeams.length > 0 ? allTeams[0].name : undefined;
+  const logWatcher = new LogWatcher(LOG_DIRS, patterns, teamName);
 
   // Setup log entry handler
   logWatcher.onLogEntry(async (entry: LogEntry) => {

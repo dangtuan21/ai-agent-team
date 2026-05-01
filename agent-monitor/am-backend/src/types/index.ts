@@ -28,10 +28,20 @@ export interface Session {
   totalDuration?: number;
 }
 
+export interface LogPattern {
+  name: string;
+  pattern: string;
+  agentGroup?: number;
+  statusGroup?: number;
+  sessionGroup?: number;
+  statusMapping?: Record<string, string>;
+}
+
 export interface TeamConfig {
   name: string;
   orchestrator: string;
   agents: Array<{ name: string; type?: string }>;
+  logPatterns?: LogPattern[];
 }
 
 export interface AgentTeamsConfig {
