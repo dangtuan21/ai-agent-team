@@ -3,10 +3,10 @@ import { useEffect, useState } from "react"
 type Theme = "dark" | "light"
 
 function getInitial(): Theme {
-  if (typeof window === "undefined") return "dark"
+  if (typeof window === "undefined") return "light"
   const stored = localStorage.getItem("theme") as Theme | null
   if (stored === "dark" || stored === "light") return stored
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  return "light"
 }
 
 function apply(theme: Theme) {

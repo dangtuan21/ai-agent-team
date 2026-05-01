@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { useTheme } from "../hooks/useTheme"
 import { useChatHistory } from "../hooks/useChatHistory"
+import { useAuth } from "../contexts/AuthContext"
 import ChatPanel from "../components/ChatPanel"
 import SymbolList from "../components/SymbolList"
 import SymbolDetail from "../components/SymbolDetail"
@@ -82,6 +83,7 @@ interface Props {
 
 export default function Home({ initialQuery }: Props) {
   const { theme, toggle } = useTheme()
+  const { isAuthenticated, logout, user } = useAuth()
   const {
     currentSession,
     currentSessionId,
@@ -241,6 +243,14 @@ export default function Home({ initialQuery }: Props) {
           </h1>
         </div>
         <div className="flex items-center gap-2">
+          {isAuthenticated && (
+            <button
+              onClick={logout}
+              className="text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
+            >
+              Sign Out
+            </button>
+          )}
           <button
             onClick={toggle}
             title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}

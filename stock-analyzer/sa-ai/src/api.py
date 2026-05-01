@@ -1,17 +1,25 @@
 """FastAPI HTTP server — wraps the orchestrator for web access."""
 import asyncio
 import json
+from datetime import datetime
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from dotenv import load_dotenv
+from db import get_db, init_db
+from auth import hash_password, verify_password, create_token, get_user_from_token
+from bson import ObjectId
 
 load_dotenv()
+
+security = HTTPBearer()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    await init_db()
     yield
 
 
@@ -124,6 +132,154 @@ class QueryResponse(BaseModel):
     news:           list  | None = None
     sentiment:      dict  | None = None
 
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    role: str = "guest"  # guest, member, expert
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class UserResponse(BaseModel):
+    id: str
+    email: str
+    role: str
+    created_at: str
+
+
+# ── Auth Middleware ─────────────────────────────────────────────────────────────
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    """Get current user from JWT token."""
+    token = credentials.credentials
+    user_info = get_user_from_token(token)
+    if not user_info:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token"
+        )
+    return user_info
+
+async def require_role(required_role: str):
+    """Dependency to require a specific role."""
+    async def role_checker(user: dict = Depends(get_current_user)):
+        if user["role"] != required_role and user["role"] != "expert":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Requires {required_role} role"
+            )
+        return user
+    return role_checker
+
+async def require_member_or_higher(user: dict = Depends(get_current_user)):
+    """Dependency to require member or expert role."""
+    if user["role"] not in ["member", "expert"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Requires member or expert role"
+        )
+    return user
+
+async def require_expert(user: dict = Depends(get_current_user)):
+    """Dependency to require expert role."""
+    if user["role"] != "expert":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Requires expert role"
+        )
+    return user
+
+
+# ── Auth Routes ───────────────────────────────────────────────────────────────
+
+@app.post("/api/auth/register", response_model=UserResponse)
+async def register(req: RegisterRequest):
+    if req.role not in ["member", "expert"]:
+        raise HTTPException(status_code=400, detail="Invalid role")
+    db = await get_db()
+    existing_user = await db.users.find_one({"email": req.email})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    user_doc = {
+        "email": req.email,
+        "password_hash": hash_password(req.password),
+        "role": req.role,
+        "created_at": datetime.utcnow(),
+        "updated_at": datetime.utcnow(),
+    }
+    result = await db.users.insert_one(user_doc)
+    return UserResponse(
+        id=str(result.inserted_id),
+        email=req.email,
+        role=req.role,
+        created_at=user_doc["created_at"].isoformat()
+    )
+
+@app.post("/api/auth/login")
+async def login(req: LoginRequest):
+    """Login and return JWT token."""
+    db = await get_db()
+    
+    user = await db.users.find_one({"email": req.email})
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    if not verify_password(req.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    token = create_token(str(user["_id"]), user["email"], user["role"])
+    
+    return {
+        "token": token,
+        "user": {
+            "id": str(user["_id"]),
+            "email": user["email"],
+            "role": user["role"],
+        }
+    }
+
+@app.get("/api/auth/me", response_model=UserResponse)
+async def get_me(user: dict = Depends(get_current_user)):
+    """Get current user info."""
+    db = await get_db()
+    user_doc = await db.users.find_one({"_id": ObjectId(user["user_id"])})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return UserResponse(
+        id=str(user_doc["_id"]),
+        email=user_doc["email"],
+        role=user_doc["role"],
+        created_at=user_doc["created_at"].isoformat()
+    )
+
+@app.put("/api/users/{user_id}/role")
+async def update_user_role(
+    user_id: str,
+    role: str,
+    current_user: dict = Depends(require_member_or_higher)
+):
+    """Update user role (only members can tag experts)."""
+    if role not in ["guest", "member", "expert"]:
+        raise HTTPException(status_code=400, detail="Invalid role")
+    
+    # Only members can tag users as expert
+    if current_user["role"] == "member" and role != "expert":
+        raise HTTPException(status_code=403, detail="Members can only tag users as expert")
+    
+    db = await get_db()
+    
+    result = await db.users.update_one(
+        {"_id": ObjectId(user_id)},
+        {"$set": {"role": role, "updated_at": datetime.utcnow()}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {"message": "Role updated successfully"}
+
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 
@@ -163,7 +319,7 @@ async def get_price_history(symbol: str, period: str = "3mo"):
 
 
 @app.get("/api/history")
-async def get_history(symbol: str):
+async def get_history(symbol: str, user: dict = Depends(require_member_or_higher)):
     from core.mcp_client import MCPClient
     from agents.base import MEMORY_SERVER
     try:
@@ -175,7 +331,7 @@ async def get_history(symbol: str):
 
 
 @app.get("/api/watchlist")
-async def get_watchlist():
+async def get_watchlist(user: dict = Depends(require_member_or_higher)):
     from core.mcp_client import MCPClient
     from agents.base import MEMORY_SERVER
     try:
@@ -184,3 +340,16 @@ async def get_watchlist():
         return json.loads(result)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/expert/features")
+async def get_expert_features(user: dict = Depends(require_expert)):
+    """Expert-only endpoint for advanced features."""
+    return {
+        "features": [
+            "Batch analysis",
+            "Custom prompts",
+            "Advanced analytics",
+            "Export reports"
+        ]
+    }

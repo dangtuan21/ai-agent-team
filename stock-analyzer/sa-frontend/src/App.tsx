@@ -1,10 +1,19 @@
 import { useState, useEffect } from "react"
+import { AuthProvider, useAuth } from "./contexts/AuthContext"
 import LandingPage from "./pages/LandingPage"
 import Home from "./pages/Home"
+import Login from "./pages/Login"
+import Register from "./pages/Register"
+import Expert from "./pages/Expert"
+import Users from "./pages/Users"
 
-export default function App() {
+function AppContent() {
   const [initialQuery, setInitialQuery] = useState<string | null>(null)
   const [hasExistingSession, setHasExistingSession] = useState<boolean>(false)
+  const [authView, setAuthView] = useState<"login" | "register" | null>(null)
+  const [showExpert, setShowExpert] = useState(false)
+  const [showUsers, setShowUsers] = useState(false)
+  const { isAuthenticated, user, isExpert, isMember, logout } = useAuth()
 
   useEffect(() => {
     // Check if there's an existing chat session in localStorage
@@ -22,6 +31,32 @@ export default function App() {
     }
   }, [])
 
+  // Show auth pages if requested
+  if (authView === "login") {
+    return <Login onLogin={() => setAuthView(null)} onRegister={() => setAuthView("register")} />
+  }
+  if (authView === "register") {
+    return <Register onRegister={() => setAuthView(null)} onLogin={() => setAuthView("login")} />
+  }
+
+  // Show Expert page if requested
+  if (showExpert) {
+    if (!isExpert) {
+      setShowExpert(false)
+    } else {
+      return <Expert onBack={() => setShowExpert(false)} />
+    }
+  }
+
+  // Show Users page if requested
+  if (showUsers) {
+    if (!isMember) {
+      setShowUsers(false)
+    } else {
+      return <Users onBack={() => setShowUsers(false)} />
+    }
+  }
+
   // If there's an existing session, go directly to Home
   if (hasExistingSession) {
     return <Home initialQuery={undefined} />
@@ -29,8 +64,22 @@ export default function App() {
 
   // Otherwise, show Landing page
   if (initialQuery === null) {
-    return <LandingPage onStart={(q) => setInitialQuery(q)} />
+    return (
+      <LandingPage
+        onStart={(q) => setInitialQuery(q)}
+        onLogin={!isAuthenticated ? () => setAuthView("login") : undefined}
+        onExpert={isExpert ? () => setShowExpert(true) : undefined}
+      />
+    )
   }
 
   return <Home initialQuery={initialQuery} />
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  )
 }

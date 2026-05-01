@@ -33,9 +33,11 @@ function MoonIcon() {
 
 interface Props {
   onStart: (query: string) => void
+  onLogin?: () => void
+  onExpert?: () => void
 }
 
-export default function LandingPage({ onStart }: Props) {
+export default function LandingPage({ onStart, onLogin, onExpert }: Props) {
   const [query, setQuery] = useState("")
   const [visible, setVisible] = useState(false)
   const { theme, toggle } = useTheme()
@@ -55,7 +57,24 @@ export default function LandingPage({ onStart }: Props) {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-emerald-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-emerald-950/20 flex flex-col">
       {/* Header */}
       <header className="border-b border-gray-200/60 dark:border-gray-800/60 px-6 py-3.5 flex items-center justify-between backdrop-blur-sm">
-        <div />
+        <div className="flex items-center gap-4">
+          {onLogin && (
+            <button
+              onClick={onLogin}
+              className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
+            >
+              Sign In
+            </button>
+          )}
+          {onExpert && (
+            <button
+              onClick={onExpert}
+              className="text-sm font-medium text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 transition-colors"
+            >
+              Expert Dashboard
+            </button>
+          )}
+        </div>
         <button
           onClick={toggle}
           title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
