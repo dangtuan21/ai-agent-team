@@ -4,9 +4,10 @@ import { useAuth } from "../contexts/AuthContext"
 interface LoginProps {
   onLogin: () => void
   onRegister: () => void
+  onExpertLogin?: () => void
 }
 
-export default function Login({ onLogin, onRegister }: LoginProps) {
+export default function Login({ onLogin, onRegister, onExpertLogin }: LoginProps) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -20,6 +21,15 @@ export default function Login({ onLogin, onRegister }: LoginProps) {
 
     try {
       await login(email, password)
+      // Get user from localStorage to check role immediately after login
+      const userStr = localStorage.getItem("user")
+      if (userStr) {
+        const user = JSON.parse(userStr)
+        if (user.role === "expert" && onExpertLogin) {
+          onExpertLogin()
+          return
+        }
+      }
       onLogin()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed")

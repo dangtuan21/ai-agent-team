@@ -38,7 +38,16 @@ function AppContent() {
 
   // Show auth pages if requested
   if (authView === "login") {
-    return <Login onLogin={() => setAuthView(null)} onRegister={() => setAuthView("register")} />
+    return (
+      <Login
+        onLogin={() => setAuthView(null)}
+        onRegister={() => setAuthView("register")}
+        onExpertLogin={() => {
+          setAuthView(null)
+          setShowExpert(true)
+        }}
+      />
+    )
   }
   if (authView === "register") {
     return <Register onRegister={() => setAuthView(null)} onLogin={() => setAuthView("login")} />
@@ -49,7 +58,7 @@ function AppContent() {
     if (!isExpert) {
       setShowExpert(false)
     } else {
-      return <Expert onBack={() => setShowExpert(false)} />
+      return <Expert />
     }
   }
 
