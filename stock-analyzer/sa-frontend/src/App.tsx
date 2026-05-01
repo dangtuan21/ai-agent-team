@@ -15,6 +15,11 @@ function AppContent() {
   const [showUsers, setShowUsers] = useState(false)
   const { isAuthenticated, user, isExpert, isMember, logout } = useAuth()
 
+  const handleLoginFromHome = () => {
+    setInitialQuery(null)
+    setAuthView("login")
+  }
+
   useEffect(() => {
     // Check if there's an existing chat session in localStorage
     const sessions = localStorage.getItem("chat_sessions")
@@ -29,7 +34,7 @@ function AppContent() {
         console.error("Failed to parse sessions:", e)
       }
     }
-  }, [])
+  }, [authView]) // Re-check when authView changes
 
   // Show auth pages if requested
   if (authView === "login") {
@@ -73,7 +78,7 @@ function AppContent() {
     )
   }
 
-  return <Home initialQuery={initialQuery} />
+  return <Home initialQuery={initialQuery} onLogin={handleLoginFromHome} />
 }
 
 export default function App() {

@@ -79,9 +79,10 @@ function MoonIcon() {
 
 interface Props {
   initialQuery?: string
+  onLogin?: () => void
 }
 
-export default function Home({ initialQuery }: Props) {
+export default function Home({ initialQuery, onLogin }: Props) {
   const { theme, toggle } = useTheme()
   const { isAuthenticated, logout, user } = useAuth()
   const {
@@ -93,6 +94,12 @@ export default function Home({ initialQuery }: Props) {
     loadSession,
     clearAllSessions
   } = useChatHistory()
+
+  const handleLogout = () => {
+    logout()
+    // Clear chat sessions when logging out
+    clearAllSessions()
+  }
   
   const [messages, setMessages] = useState<Message[]>([])
   const [chatInput, setChatInput] = useState("")
@@ -243,13 +250,27 @@ export default function Home({ initialQuery }: Props) {
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          {isAuthenticated && (
-            <button
-              onClick={logout}
-              className="text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
-            >
-              Sign Out
-            </button>
+          {isAuthenticated ? (
+            <>
+              <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                Hi {user?.email}
+              </span>
+              <button
+                onClick={handleLogout}
+                className="text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
+              >
+                Sign Out
+              </button>
+            </>
+          ) : (
+            onLogin && (
+              <button
+                onClick={onLogin}
+                className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
+              >
+                Sign In
+              </button>
+            )
           )}
           <button
             onClick={toggle}
@@ -273,6 +294,8 @@ export default function Home({ initialQuery }: Props) {
             suggestions={suggestions}
             onInputChange={setChatInput}
             onSend={handleChatSend}
+            isAuthenticated={isAuthenticated}
+            onLogin={onLogin}
           />
         </div>
 

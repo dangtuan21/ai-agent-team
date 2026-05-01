@@ -50,6 +50,8 @@ interface Props {
   suggestions: string[]
   onInputChange: (val: string) => void
   onSend: (query?: string) => void
+  isAuthenticated?: boolean
+  onLogin?: () => void
 }
 
 interface Expert {
@@ -59,8 +61,9 @@ interface Expert {
   specialization: string
 }
 
-export default function ChatPanel({ messages, input, loading, symbol, suggestions, onInputChange, onSend }: Props) {
+export default function ChatPanel({ messages, input, loading, symbol, suggestions, onInputChange, onSend, isAuthenticated, onLogin }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
+  const [showLoginDialog, setShowLoginDialog] = useState(false)
 
   // Expert tagging state
   const [showExpertModal, setShowExpertModal] = useState(false)
@@ -189,7 +192,11 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
           <button
             onClick={() => {
               console.log('Talk to an Expert button clicked')
-              setShowExpertModal(true)
+              if (isAuthenticated) {
+                setShowExpertModal(true)
+              } else {
+                setShowLoginDialog(true)
+              }
             }}
             disabled={loading}
             className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white rounded-lg transition-colors"
@@ -240,8 +247,42 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
         expert={selectedExpert}
         duration={sessionDuration}
         price={sessionPrice}
-        onSubmit={handleSubmitCompletion}
+        onSubmit={(rating, paymentDecision) => {
+          console.log('Session completion:', rating, paymentDecision)
+          setShowCompletionModal(false)
+        }}
       />
+
+      {/* Login Dialog */}
+      {showLoginDialog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-900 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
+              Sign In Required
+            </h3>
+            <p className="text-gray-600 dark:text-gray-400 mb-6">
+              Please Sign in to talk to an Expert. It's free ;-)
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setShowLoginDialog(false)}
+                className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setShowLoginDialog(false)
+                  onLogin?.()
+                }}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors"
+              >
+                Sign In
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
