@@ -11,12 +11,10 @@ interface Props {
   isOpen: boolean
   onClose: () => void
   expert: Expert | null
-  duration: number
-  price: number
   onSubmit: (rating: number, paymentDecision: 'pay' | 'no-pay') => void
 }
 
-export default function SessionCompletionModal({ isOpen, onClose, expert, duration, price, onSubmit }: Props) {
+export default function SessionCompletionModal({ isOpen, onClose, expert, onSubmit }: Props) {
   const [rating, setRating] = useState(0)
   const [paymentDecision, setPaymentDecision] = useState<'pay' | 'no-pay' | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -53,18 +51,6 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, durati
             <div className="flex-1">
               <div className="font-medium text-gray-900 dark:text-gray-100">{expert.name}</div>
               <div className="text-sm text-gray-500 dark:text-gray-400">{expert.specialization} • ⭐ {expert.rating}</div>
-            </div>
-          </div>
-
-          {/* Session Stats */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-center">
-              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">{duration}</div>
-              <div className="text-xs text-gray-500 dark:text-gray-400">minutes</div>
-            </div>
-            <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-center">
-              <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">${price}</div>
-              <div className="text-xs text-gray-500 dark:text-gray-400">held in escrow</div>
             </div>
           </div>
 
@@ -108,7 +94,7 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, durati
                   </div>
                   <div className="text-left">
                     <div className="font-medium text-gray-900 dark:text-gray-100">Happy to pay</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">Charge ${price} from your card</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">Charge for this session</div>
                   </div>
                 </div>
               </button>
@@ -129,7 +115,7 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, durati
                   </div>
                   <div className="text-left">
                     <div className="font-medium text-gray-900 dark:text-gray-100">Not for now</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">Refund ${price} to your card</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">Refund for this session</div>
                   </div>
                 </div>
               </button>

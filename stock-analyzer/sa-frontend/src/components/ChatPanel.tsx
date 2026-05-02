@@ -3,8 +3,6 @@ import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { Message } from "../types"
 import ExpertsSelectionModal from "./ExpertsSelectionModal"
-import SessionDurationModal from "./SessionDurationModal"
-import PaymentAuthorizationModal from "./PaymentAuthorizationModal"
 import SessionTimer from "./SessionTimer"
 import SessionCompletionModal from "./SessionCompletionModal"
 import LoginDialog from "./LoginDialog"
@@ -77,13 +75,9 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
 
   // Expert tagging state
   const [showActiveExpertsModal, setShowActiveExpertsModal] = useState(false)
-  const [showDurationModal, setShowDurationModal] = useState(false)
-  const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [showCompletionModal, setShowCompletionModal] = useState(false)
   const [selectedExpert, setSelectedExpert] = useState<Expert | null>(null)
   const [selectedExpertEmail, setSelectedExpertEmail] = useState<string | null>(null)
-  const [sessionDuration, setSessionDuration] = useState(0)
-  const [sessionPrice, setSessionPrice] = useState(0)
   const [sessionActive, setSessionActive] = useState(false)
 
   useEffect(() => {
@@ -100,18 +94,6 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
       specialization: "Stock Analysis"
     }
     setSelectedExpert(expert)
-    setShowDurationModal(true)
-  }
-
-  const handleSelectDuration = (minutes: number, price: number) => {
-    setSessionDuration(minutes)
-    setSessionPrice(price)
-    setShowDurationModal(false)
-    setShowPaymentModal(true)
-  }
-
-  const handleAuthorizePayment = () => {
-    setShowPaymentModal(false)
     setSessionActive(true)
   }
 
@@ -120,17 +102,9 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
     setShowCompletionModal(true)
   }
 
-  const handleExtendSession = (minutes: number) => {
-    setSessionDuration(prev => prev + minutes)
-    // Add price calculation logic here
-  }
-
   const handleSubmitCompletion = (rating: number, decision: 'pay' | 'no-pay') => {
     setShowCompletionModal(false)
     setSelectedExpert(null)
-    setSessionDuration(0)
-    setSessionPrice(0)
-    // Handle payment/refund logic here
   }
 
   return (
@@ -233,8 +207,6 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
         <div className="shrink-0 px-3 py-2 border-t border-gray-100 dark:border-gray-800">
           <SessionTimer
             expert={selectedExpert}
-            duration={sessionDuration}
-            onExtend={handleExtendSession}
             onEndSession={handleEndSession}
           />
         </div>
@@ -246,26 +218,10 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
         onClose={() => setShowActiveExpertsModal(false)}
         onSelectExpert={handleSelectActiveExpert}
       />
-      <SessionDurationModal
-        isOpen={showDurationModal}
-        onClose={() => setShowDurationModal(false)}
-        expert={selectedExpert}
-        onSelectDuration={handleSelectDuration}
-      />
-      <PaymentAuthorizationModal
-        isOpen={showPaymentModal}
-        onClose={() => setShowPaymentModal(false)}
-        expert={selectedExpert}
-        duration={sessionDuration}
-        price={sessionPrice}
-        onAuthorize={handleAuthorizePayment}
-      />
       <SessionCompletionModal
         isOpen={showCompletionModal}
         onClose={() => setShowCompletionModal(false)}
         expert={selectedExpert}
-        duration={sessionDuration}
-        price={sessionPrice}
         onSubmit={(rating, paymentDecision) => {
           console.log('Session completion:', rating, paymentDecision)
           setShowCompletionModal(false)
