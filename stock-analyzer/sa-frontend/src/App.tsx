@@ -1,19 +1,17 @@
 import { useState, useEffect } from "react"
 import { AuthProvider, useAuth } from "./contexts/AuthContext"
 import LandingPage from "./pages/LandingPage"
-import HomePage from "./pages/HomePage"
+import UserChatPage from "./pages/UserChatPage"
 import LoginPage from "./pages/LoginPage"
 import RegisterPage from "./pages/RegisterPage"
 import ExpertSettingsPage from "./pages/ExpertSettingsPage"
 import ExpertChatPage from "./pages/ExpertChatPage"
-import UsersPage from "./pages/UsersPage"
 
 function AppContent() {
   const [initialQuery, setInitialQuery] = useState<string | null>(null)
   const [hasExistingSession, setHasExistingSession] = useState<boolean>(false)
   const [authView, setAuthView] = useState<"login" | "register" | null>(null)
   const [showExpert, setShowExpert] = useState(false)
-  const [showUsers, setShowUsers] = useState(false)
   const [showExpertSettings, setShowExpertSettings] = useState(false)
   const { isAuthenticated, user, isExpert, isMember, logout } = useAuth()
 
@@ -78,18 +76,9 @@ function AppContent() {
     return <ExpertChatPage onSettings={() => setShowExpertSettings(true)} />
   }
 
-  // Show Users page if requested
-  if (showUsers) {
-    if (!isMember) {
-      setShowUsers(false)
-    } else {
-      return <UsersPage onBack={() => setShowUsers(false)} />
-    }
-  }
-
   // If there's an existing session, go directly to Home
   if (hasExistingSession) {
-    return <HomePage initialQuery={undefined} />
+    return <UserChatPage initialQuery={undefined} />
   }
 
   // Otherwise, show Landing page
@@ -103,7 +92,7 @@ function AppContent() {
     )
   }
 
-  return <HomePage initialQuery={initialQuery} onLogin={handleLoginFromHome} />
+  return <UserChatPage initialQuery={initialQuery} onLogin={handleLoginFromHome} />
 }
 
 export default function App() {

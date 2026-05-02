@@ -82,7 +82,7 @@ interface Props {
   onLogin?: () => void
 }
 
-export default function Home({ initialQuery, onLogin }: Props) {
+export default function UserChatPage({ initialQuery, onLogin }: Props) {
   const { theme, toggle } = useTheme()
   const { isAuthenticated, logout, user } = useAuth()
   const {
@@ -94,6 +94,8 @@ export default function Home({ initialQuery, onLogin }: Props) {
     loadSession,
     clearAllSessions
   } = useChatHistory()
+
+  const [showDropdown, setShowDropdown] = useState(false)
 
   const handleLogout = () => {
     logout()
@@ -251,17 +253,27 @@ export default function Home({ initialQuery, onLogin }: Props) {
         </div>
         <div className="flex items-center gap-2">
           {isAuthenticated ? (
-            <>
-              <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                Hi {user?.email}
-              </span>
+            <div className="relative">
               <button
-                onClick={handleLogout}
-                className="text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
+                onClick={() => setShowDropdown(!showDropdown)}
+                className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors cursor-pointer"
               >
-                Sign Out
+                Hi {user?.email}
               </button>
-            </>
+              {showDropdown && (
+                <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 py-1 z-50">
+                  <button
+                    onClick={() => {
+                      setShowDropdown(false)
+                      handleLogout()
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             onLogin && (
               <button
