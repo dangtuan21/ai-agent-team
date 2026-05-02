@@ -28,6 +28,10 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
   useEffect(() => {
     if (isOpen) {
       fetchActiveExperts()
+      // Reset selection when modal opens
+      setSelectedExpert(null)
+      setSelectedPricingMode(null)
+      setExpandedExpert(null)
     }
   }, [isOpen])
 

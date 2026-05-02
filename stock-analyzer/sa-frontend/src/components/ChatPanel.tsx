@@ -3,8 +3,6 @@ import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { Message } from "../types"
 import ExpertsSelectionModal from "./ExpertsSelectionModal"
-import SessionTimer from "./SessionTimer"
-import SessionCompletionModal from "./SessionCompletionModal"
 import LoginDialog from "./LoginDialog"
 
 function AIAvatar() {
@@ -75,10 +73,8 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
 
   // Expert tagging state
   const [showActiveExpertsModal, setShowActiveExpertsModal] = useState(false)
-  const [showCompletionModal, setShowCompletionModal] = useState(false)
   const [selectedExpert, setSelectedExpert] = useState<Expert | null>(null)
   const [selectedExpertEmail, setSelectedExpertEmail] = useState<string | null>(null)
-  const [sessionActive, setSessionActive] = useState(false)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "auto" })
@@ -94,17 +90,6 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
       specialization: "Stock Analysis"
     }
     setSelectedExpert(expert)
-    setSessionActive(true)
-  }
-
-  const handleEndSession = () => {
-    setSessionActive(false)
-    setShowCompletionModal(true)
-  }
-
-  const handleSubmitCompletion = (rating: number, decision: 'pay' | 'no-pay') => {
-    setShowCompletionModal(false)
-    setSelectedExpert(null)
   }
 
   return (
@@ -169,63 +154,42 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
           value={input}
           onChange={(e) => onInputChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && onSend()}
-          disabled={loading || sessionActive}
+          disabled={loading}
           className="flex-1 text-sm bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-1.5 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 disabled:opacity-50 transition-colors"
         />
         <button
           onClick={() => onSend()}
-          disabled={!input.trim() || loading || sessionActive}
+          disabled={!input.trim() || loading}
           className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white rounded-lg transition-colors"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
           </svg>
         </button>
-        {!sessionActive && (
-          <button
-            onClick={() => {
-              console.log('Talk to an Expert button clicked')
-              if (isAuthenticated) {
-                setShowActiveExpertsModal(true)
-              } else {
-                setShowLoginDialog(true)
-              }
-            }}
-            disabled={loading}
-            className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white rounded-lg transition-colors"
-            title="Talk to an Expert"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c0.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-            </svg>
-          </button>
-        )}
+        <button
+          onClick={() => {
+            console.log('Talk to an Expert button clicked')
+            if (isAuthenticated) {
+              setShowActiveExpertsModal(true)
+            } else {
+              setShowLoginDialog(true)
+            }
+          }}
+          disabled={loading}
+          className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white rounded-lg transition-colors"
+          title="Talk to an Expert"
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c0.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+          </svg>
+        </button>
       </div>
-
-      {/* Session Timer */}
-      {sessionActive && selectedExpert && (
-        <div className="shrink-0 px-3 py-2 border-t border-gray-100 dark:border-gray-800">
-          <SessionTimer
-            expert={selectedExpert}
-            onEndSession={handleEndSession}
-          />
-        </div>
-      )}
 
       {/* Modals */}
       <ExpertsSelectionModal
         isOpen={showActiveExpertsModal}
         onClose={() => setShowActiveExpertsModal(false)}
         onSelectExpert={handleSelectActiveExpert}
-      />
-      <SessionCompletionModal
-        isOpen={showCompletionModal}
-        onClose={() => setShowCompletionModal(false)}
-        expert={selectedExpert}
-        onSubmit={(rating, paymentDecision) => {
-          console.log('Session completion:', rating, paymentDecision)
-          setShowCompletionModal(false)
-        }}
       />
 
       <LoginDialog
