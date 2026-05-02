@@ -1,5 +1,4 @@
 """FastAPI HTTP server — wraps the orchestrator for web access."""
-import asyncio
 import json
 from datetime import datetime
 from fastapi import FastAPI, HTTPException
@@ -55,15 +54,13 @@ async def _fetch_enrichments(symbol: str) -> dict:
     """Fetch structured market data via MCP tools in parallel."""
     from agents.base import STOCK_DATA_SERVER, CALCULATOR_SERVER, NEWS_SERVER
 
-    quote, financials, rsi, macd, mas, news, sentiment = await asyncio.gather(
-        _mcp_call(STOCK_DATA_SERVER, "get_quote",          {"symbol": symbol}),
-        _mcp_call(STOCK_DATA_SERVER, "get_financials",     {"symbol": symbol}),
-        _mcp_call(CALCULATOR_SERVER, "calc_rsi",           {"symbol": symbol}),
-        _mcp_call(CALCULATOR_SERVER, "calc_macd",          {"symbol": symbol}),
-        _mcp_call(CALCULATOR_SERVER, "calc_moving_averages", {"symbol": symbol}),
-        _mcp_call(NEWS_SERVER,       "get_news",           {"symbol": symbol, "max_articles": 6}),
-        _mcp_call(NEWS_SERVER,       "get_sentiment_score", {"symbol": symbol}),
-    )
+    quote      = await _mcp_call(STOCK_DATA_SERVER, "get_quote",             {"symbol": symbol})
+    financials = await _mcp_call(STOCK_DATA_SERVER, "get_financials",        {"symbol": symbol})
+    rsi        = await _mcp_call(CALCULATOR_SERVER, "calc_rsi",              {"symbol": symbol})
+    macd       = await _mcp_call(CALCULATOR_SERVER, "calc_macd",             {"symbol": symbol})
+    mas        = await _mcp_call(CALCULATOR_SERVER, "calc_moving_averages",  {"symbol": symbol})
+    news       = await _mcp_call(NEWS_SERVER,       "get_news",              {"symbol": symbol, "max_articles": 6})
+    sentiment  = await _mcp_call(NEWS_SERVER,       "get_sentiment_score",   {"symbol": symbol})
 
     price = quote.get("current_price")
     prev  = quote.get("previous_close")

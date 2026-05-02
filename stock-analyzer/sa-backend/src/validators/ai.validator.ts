@@ -9,6 +9,14 @@ export const analyzeSchema = {
 export const analyzeResponseSchema = {
   type: 'object',
   properties: {
-    result: { type: 'string' }
+    symbol: { type: 'string' },
+    recommendation: { type: 'string' },
+    price: { type: ['number', 'null'] },
+    change_pct: { type: ['number', 'null'] },
+    volume: { type: ['string', 'null'] },
+    technicals: { type: 'object' },
+    fundamentals: { type: 'object' },
+    news: { type: 'array' },
+    sentiment: { type: 'object' }
   }
 };
