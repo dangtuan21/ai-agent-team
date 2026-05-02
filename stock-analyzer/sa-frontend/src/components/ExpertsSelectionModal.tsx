@@ -13,13 +13,16 @@ interface ExpertStatus {
 interface Props {
   isOpen: boolean
   onClose: () => void
-  onSelectExpert: (expertEmail: string) => void
+  onSelectExpert: (expertEmail: string, pricingMode?: Record<string, any>) => void
 }
 
 export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert }: Props) {
   const [experts, setExperts] = useState<ExpertStatus[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [expandedExpert, setExpandedExpert] = useState<string | null>(null)
+  const [selectedExpert, setSelectedExpert] = useState<ExpertStatus | null>(null)
+  const [selectedPricingMode, setSelectedPricingMode] = useState<Record<string, any> | null>(null)
   const { token } = useAuth()
 
   useEffect(() => {
@@ -42,6 +45,42 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
       return `$${hourlyMode.hourlyRateMode}/hr`
     }
     return "Contact for pricing"
+  }
+
+  const getPricingModeLabel = (mode: Record<string, any>): string => {
+    if ("freeMode" in mode && mode.freeMode === true) {
+      return "Free"
+    } else if ("hourlyRateMode" in mode) {
+      return `$${mode.hourlyRateMode}/hr`
+    }
+    return "Custom"
+  }
+
+  const handleExpertClick = (expert: ExpertStatus) => {
+    setSelectedExpert(expert)
+    setExpandedExpert(expert.userEmail)
+    // Default to free mode if available, otherwise first mode or null
+    if (expert.pricingModes.length > 0) {
+      const freeMode = expert.pricingModes.find(m => "freeMode" in m && m.freeMode === true)
+      setSelectedPricingMode(freeMode || expert.pricingModes[0])
+    } else {
+      setSelectedPricingMode(null)
+    }
+  }
+
+  const handlePricingModeSelect = (mode: Record<string, any>) => {
+    setSelectedPricingMode(mode)
+  }
+
+  const handleConfirm = () => {
+    if (selectedExpert) {
+      onSelectExpert(selectedExpert.userEmail, selectedPricingMode || undefined)
+    }
+    onClose()
+  }
+
+  const handleCancel = () => {
+    onClose()
   }
 
   const fetchActiveExperts = async () => {
@@ -96,31 +135,83 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
             No active experts available at the moment
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2 max-h-96 overflow-y-auto">
             {experts.map((expert) => (
-              <button
-                key={expert.userEmail}
-                onClick={() => onSelectExpert(expert.userEmail)}
-                className="w-full text-left px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:border-purple-400 dark:hover:border-purple-600 transition-colors"
+              <div 
+                key={expert.userEmail} 
+                className={`border rounded-lg overflow-hidden transition-colors ${
+                  selectedExpert?.userEmail === expert.userEmail 
+                    ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20' 
+                    : 'border-gray-200 dark:border-gray-700 hover:border-purple-400 dark:hover:border-purple-600'
+                }`}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 rounded-full bg-green-500" />
-                  <div className="flex-1">
-                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      {expert.nickname || expert.userEmail}
+                <button
+                  onClick={() => handleExpertClick(expert)}
+                  className="w-full text-left px-4 py-3 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-2 h-2 rounded-full ${selectedExpert?.userEmail === expert.userEmail ? 'bg-purple-500' : 'bg-green-500'}`} />
+                    <div className="flex-1">
+                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        {expert.nickname || expert.userEmail}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">
+                        Last seen {new Date(expert.updatedAt).toLocaleTimeString()}
+                      </div>
                     </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
-                      Last seen {new Date(expert.updatedAt).toLocaleTimeString()}
+                    <div className="text-sm font-semibold text-purple-600 dark:text-purple-400">
+                      {getPriceDisplay(expert)}
                     </div>
                   </div>
-                  <div className="text-sm font-semibold text-purple-600 dark:text-purple-400">
-                    {getPriceDisplay(expert)}
+                </button>
+                {expandedExpert === expert.userEmail && (
+                  <div className="px-4 py-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+                    {expert.pricingModes.length > 0 ? (
+                      <div className="flex gap-4">
+                        {expert.pricingModes.map((mode, index) => (
+                          <label
+                            key={index}
+                            className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
+                          >
+                            <input
+                              type="radio"
+                              name={`pricing-${expert.userEmail}`}
+                              value={index}
+                              checked={selectedPricingMode === mode}
+                              onChange={() => handlePricingModeSelect(mode)}
+                              className="w-4 h-4 text-purple-600 focus:ring-purple-500"
+                            />
+                            <span className="text-sm text-gray-700 dark:text-gray-300">
+                              {getPricingModeLabel(mode)}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Contact for pricing</p>
+                    )}
                   </div>
-                </div>
-              </button>
+                )}
+              </div>
             ))}
           </div>
         )}
+
+        <div className="flex gap-2 mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+          <button
+            onClick={handleCancel}
+            className="flex-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleConfirm}
+            disabled={!selectedExpert}
+            className="flex-1 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white transition-colors"
+          >
+            Confirm
+          </button>
+        </div>
       </div>
     </div>
   )

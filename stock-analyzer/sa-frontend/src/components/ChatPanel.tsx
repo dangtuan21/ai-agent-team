@@ -89,7 +89,7 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "auto" })
   }, [messages])
-  const handleSelectActiveExpert = (expertEmail: string) => {
+  const handleSelectActiveExpert = (expertEmail: string, pricingMode?: Record<string, any>) => {
     setSelectedExpertEmail(expertEmail)
     setShowActiveExpertsModal(false)
     // Create an expert object from the email
