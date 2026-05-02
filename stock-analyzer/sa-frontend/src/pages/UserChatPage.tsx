@@ -158,7 +158,7 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
   async function runAnalysis(query: string, aiMessageId: string) {
     setIsLoading(true)
     try {
-      const res = await fetch(`${API_BASE}/api/query`, {
+      const res = await fetch(`${API_BASE}/api/ai/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query }),

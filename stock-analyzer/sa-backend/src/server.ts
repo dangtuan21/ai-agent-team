@@ -1,0 +1,74 @@
+import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import dotenv from 'dotenv';
+import dbPlugin from './plugins/db';
+import authPlugin from './plugins/auth';
+import { authRoutes } from './routes/auth';
+import { expertRoutes } from './routes/expert';
+import { aiRoutes } from './routes/ai';
+
+dotenv.config();
+
+const fastify = Fastify({
+  logger: true
+});
+
+// Register plugins
+fastify.register(cors);
+fastify.register(dbPlugin);
+fastify.register(authPlugin);
+
+// Register Swagger
+fastify.register(swagger, {
+  openapi: {
+    info: {
+      title: 'Stock Analyzer Backend API',
+      description: 'Authentication, Expert Management, and AI Proxy',
+      version: '1.0.0'
+    },
+    servers: [
+      { url: 'http://localhost:5040', description: 'Development server' }
+    ]
+  }
+});
+
+fastify.register(swaggerUi, {
+  routePrefix: '/docs',
+  uiConfig: {
+    docExpansion: 'full',
+    deepLinking: false
+  },
+  uiHooks: {
+    onRequest: function (request, reply, next) { next() },
+    preHandler: function (request, reply, next) { next() }
+  },
+  staticCSP: true,
+  transformStaticCSP: (header) => header,
+  transformSpecification: (swaggerObject, request, reply) => { return swaggerObject },
+  transformSpecificationClone: true
+});
+
+// Register routes
+fastify.register(authRoutes);
+fastify.register(expertRoutes);
+fastify.register(aiRoutes);
+
+// Health check
+fastify.get('/health', async () => {
+  return { status: 'ok' };
+});
+
+// Start server
+const start = async () => {
+  try {
+    await fastify.listen({ port: 3040, host: '0.0.0.0' });
+    console.log('Server running on http://localhost:3040');
+  } catch (err) {
+    fastify.log.error(err);
+    process.exit(1);
+  }
+};
+
+start();

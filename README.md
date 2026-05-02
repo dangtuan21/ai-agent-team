@@ -5,7 +5,8 @@ A multi-agent AI system for stock analysis with expert consultation features.
 ## Overview
 
 This system consists of:
-- **SA-AI Backend**: Python/FastAPI backend that orchestrates 5 specialist AI agents for stock analysis
+- **SA-Backend**: Node.js/TypeScript + Fastify backend for user authentication, expert management, and AI request proxy
+- **SA-AI**: Python/FastAPI service dedicated to AI orchestration and stock analysis
 - **SA-Frontend**: React frontend for stock analysis with chat interface
 - **Agent Monitor Backend**: Node.js/TypeScript backend for generic agent performance monitoring
 - **Agent Monitor Frontend**: React dashboard for real-time agent activity monitoring
@@ -15,25 +16,30 @@ This system consists of:
 ### Prerequisites
 
 - Docker and Docker Compose installed
-- Node.js 18+ (for local development without Docker)
-- Python 3.11+ (for local development without Docker)
-- OpenRouter API key for SA-AI backend
+- Node.js 20+ (for local development without Docker)
+- Python 3.12+ (for local development without Docker)
+- OpenRouter API key for SA-AI service
+- MongoDB connection string (MONGODB_URL) for database
 
 ### Running with Docker (Recommended)
 
 1. Clone the repository and navigate to the project root
 2. Configure environment variables:
-   - Create `stock-analyzer/sa-ai/.env` with:
+   - Create `stock-analyzer/.env` with:
      ```
-     OPENROUTER_API_KEY=your_api_key_here
-     OPENAI_MODEL=openai/gpt-4o-mini
-     LOG_LEVEL=INFO
-     LOG_FILE=/app/logs/sa-ai.log
+     MONGODB_URL=mongodb+srv://your-mongodb-connection-string
+     JWT_SECRET=your-jwt-secret-key
+     ```
+   - Create `stock-analyzer/sa-backend/.env` (copy from `.env.example`):
+     ```
+     MONGODB_URL=mongodb+srv://your-mongodb-connection-string
+     SA_AI_URL=http://sa-ai:8000
+     JWT_SECRET=your-jwt-secret-key
      ```
    - Create `agent-monitor/am-backend/.env` with:
      ```
      PORT=4040
-     MONGODB_URL=mongodb://localhost:27017/am
+     MONGODB_URL=mongodb+srv://your-mongodb-connection-string
      LOG_DIRS=/logs
      CONFIG_DIR=/app/config
      AGENT_TIMEOUT=300
@@ -47,23 +53,23 @@ This system consists of:
 
 4. Access the services:
    - Stock Analyzer Frontend: http://localhost:6040
-   - Stock Analyzer Backend API: http://localhost:5040/docs
+   - Stock Analyzer Backend API: http://localhost:3040/docs
+   - Stock Analyzer AI Service: http://localhost:7040
    - Agent Monitor Frontend: http://localhost:8040
    - Agent Monitor Backend API: http://localhost:4040
    - Agent Monitor SSE: http://localhost:4040/api/events
-   - MongoDB: mongodb://localhost:27017
 
 ### Troubleshooting
 
 **Container name conflict error:**
 If you see "Conflict. The container name is already in use", remove existing containers:
 ```bash
-docker-compose down -v
+docker-compose down
 docker-compose up --build
 ```
 
 **Port already in use:**
-If ports 6040, 5040, 4040, 8040, or 27017 are already in use, modify the port mappings in `docker-compose.yml`.
+If ports 6040, 3040, 7040, 4040, or 8040 are already in use, modify the port mappings in `docker-compose.yml`.
 
 ## Features
 
@@ -98,7 +104,8 @@ Chat with human experts for personalized advice. Features:
 ```
 agentic-ai/
 ├── stock-analyzer/
-│   ├── sa-ai/          # Python/FastAPI backend
+│   ├── sa-backend/      # Node.js/TypeScript + Fastify backend (auth, expert management, AI proxy)
+│   ├── sa-ai/          # Python/FastAPI service (AI orchestration, stock analysis)
 │   └── sa-frontend/     # React frontend
 ├── agent-monitor/
 │   ├── am-backend/     # Node.js/TypeScript backend
@@ -111,23 +118,32 @@ agentic-ai/
 
 ### Running Individual Services
 
-**SA-AI Backend:**
+**SA-Backend (Port 3040):**
 ```bash
-cd stock-analyzer/sa-ai
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-uvicorn api:app --reload --port 5040
+cd stock-analyzer/sa-backend
+npm install
+cp .env.example .env
+# Edit .env with your MONGODB_URL and JWT_SECRET
+npm run dev
 ```
 
-**SA-Frontend:**
+**SA-AI (Port 7040):**
+```bash
+cd stock-analyzer/sa-ai
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+uvicorn src.api:app --reload --port 7040
+```
+
+**SA-Frontend (Port 6040):**
 ```bash
 cd stock-analyzer/sa-frontend
 npm install
 npm run dev
 ```
 
-**Agent Monitor Backend:**
+**Agent Monitor Backend (Port 4040):**
 ```bash
 cd agent-monitor/am-backend
 npm install
@@ -135,7 +151,7 @@ cp .env.example .env
 npm run dev
 ```
 
-**Agent Monitor Frontend:**
+**Agent Monitor Frontend (Port 8040):**
 ```bash
 cd agent-monitor/am-frontend
 npm install
@@ -155,6 +171,11 @@ cd aws
 ```
 
 ## Environment Variables
+
+### SA-Backend
+- `MONGODB_URL`: MongoDB connection string
+- `SA_AI_URL`: sa-ai service URL (default: http://sa-ai:8000 for Docker)
+- `JWT_SECRET`: Secret key for JWT token signing
 
 ### SA-AI Backend
 - `OPENROUTER_API_KEY`: Required for LLM API calls

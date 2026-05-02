@@ -1,6 +1,6 @@
-# SA-AI — Stock Analyzer AI Backend
+# SA-AI — Stock Analyzer AI Service
 
-FastAPI backend that orchestrates 5 specialist AI agents in parallel to answer natural language stock questions and return structured recommendations.
+Dedicated FastAPI service for AI orchestration and stock analysis. This service handles the multi-agent AI analysis and is called by sa-backend via proxy.
 
 **Example:** _"What price should I buy AAPL at?"_ → Buy zone, stop-loss, price target, key reasons.
 
@@ -9,7 +9,7 @@ FastAPI backend that orchestrates 5 specialist AI agents in parallel to answer n
 ## Architecture
 
 ```
-User Query (POST /api/query)
+User Query → sa-backend → POST /analyze
      │
      ▼
 Orchestrator
@@ -32,7 +32,7 @@ All 5 agents run in parallel via `asyncio.gather` — total time ≈ slowest sin
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/api/query` | POST | Run full analysis for a stock query |
+| `/analyze` | POST | Run full analysis for a stock query |
 | `/api/price-history` | GET | OHLCV candle data (`?symbol=AAPL&period=3mo`) |
 | `/api/history` | GET | Past analyses from memory (`?symbol=AAPL`) |
 | `/api/watchlist` | GET | Saved watchlist from memory |
@@ -96,8 +96,8 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # fill in OPENROUTER_API_KEY
-./start_web.sh
-# → http://localhost:5040
+uvicorn src.api:app --reload --port 7040
+# → http://localhost:7040
 ```
 
 ---
@@ -123,10 +123,10 @@ cp .env.example .env   # fill in OPENROUTER_API_KEY
 docker build -t sa-ai .
 
 # Run
-docker run -p 5040:5040 --env-file .env sa-ai
+docker run -p 7040:8000 --env-file .env sa-ai
 ```
 
-In production, `LOG_FILE=/app/logs/sa-ai.log` is set via `docker-compose.yml` and the logs volume is shared with `apm-backend`.
+In production, `LOG_FILE=/app/logs/sa-ai.log` is set via `docker-compose.yml` and the logs volume is shared with `am-backend`.
 
 ---
 
@@ -134,7 +134,8 @@ In production, `LOG_FILE=/app/logs/sa-ai.log` is set via `docker-compose.yml` an
 
 | Service | Command | Port |
 |---|---|---|
-| sa-ai | `./start_web.sh` | 5040 |
+| sa-backend | `uvicorn src.api:app --reload --port 5040` (in `sa-backend/`) | 5040 |
+| sa-ai | `uvicorn src.api:app --reload --port 7040` | 7040 |
 | sa-frontend | `npm run dev` (in `sa-frontend/`) | 6040 |
-| apm-backend | `npm run dev` (in `apm-backend/`) | 3040 |
-| apm-frontend | `npm run dev` (in `apm-frontend/`) | 2040 |
+| am-backend | `npm run dev` (in `agent-monitor/am-backend/`) | 4040 |
+| am-frontend | `npm run dev` (in `agent-monitor/am-frontend/`) | 8040 |

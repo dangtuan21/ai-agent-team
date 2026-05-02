@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  sa-backend:
+    build:
+      context: ./sa-backend
+      dockerfile: Dockerfile
+    container_name: sa-backend
+    restart: unless-stopped
+    ports:
+      - "3040:3040"
+    env_file:
+      - ./sa-backend/.env
+    environment:
+      SA_AI_URL: http://sa-ai:7040
+    depends_on:
+      - sa-ai
+
+  sa-ai:
+    build:
+      context: ./sa-ai
+      dockerfile: Dockerfile
+    container_name: sa-ai
+    restart: unless-stopped
+    ports:
+      - "7040:7040"
+    env_file:
+      - ./sa-ai/.env

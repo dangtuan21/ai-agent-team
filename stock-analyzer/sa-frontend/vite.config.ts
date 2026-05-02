@@ -6,7 +6,7 @@ export default defineConfig({
   server: {
     port: 6040,
     proxy: {
-      "/api": "http://localhost:5040",
+      "/api": "http://localhost:3040",
     },
   },
 })

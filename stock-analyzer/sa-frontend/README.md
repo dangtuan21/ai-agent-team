@@ -75,7 +75,7 @@ npm run dev
 # → http://localhost:6040
 ```
 
-Expects sa-ai at `http://localhost:5040` (Vite proxy handles `/api/*` in dev).
+Expects sa-backend at `http://localhost:5040` (Vite proxy handles `/api/*` in dev).
 
 ---
 
@@ -83,7 +83,7 @@ Expects sa-ai at `http://localhost:5040` (Vite proxy handles `/api/*` in dev).
 
 | Variable | Default | Description |
 |---|---|---|
-| `VITE_API_URL` | `""` | sa-ai base URL. Empty = relative URLs (nginx proxies in prod) |
+| `VITE_API_BASE_URL` | `http://localhost:5040` | sa-backend base URL for authentication and AI proxy |
 
 ---
 
@@ -102,7 +102,8 @@ The Dockerfile does a multi-stage build (Node → nginx:alpine). The built `dist
 
 | Service | Command | Port |
 |---|---|---|
-| sa-ai | `./start_web.sh` (in `sa-ai/`) | 5040 |
+| sa-backend | `uvicorn src.api:app --reload --port 5040` (in `sa-backend/`) | 5040 |
+| sa-ai | `uvicorn src.api:app --reload --port 7040` (in `sa-ai/`) | 7040 |
 | sa-frontend | `npm run dev` | 6040 |
-| apm-backend | `npm run dev` (in `apm-backend/`) | 3040 |
-| apm-frontend | `npm run dev` (in `apm-frontend/`) | 2040 |
+| am-backend | `npm run dev` (in `agent-monitor/am-backend/`) | 4040 |
+| am-frontend | `npm run dev` (in `agent-monitor/am-frontend/`) | 8040 |
