@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { Message } from "../types"
-import ExpertSelectionModal from "./ExpertSelectionModal"
-import ActiveExpertsModal from "./ActiveExpertsModal"
+import ExpertsSelectionModal from "./ExpertsSelectionModal"
 import SessionDurationModal from "./SessionDurationModal"
 import PaymentAuthorizationModal from "./PaymentAuthorizationModal"
 import SessionTimer from "./SessionTimer"
@@ -77,7 +76,6 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
   }
 
   // Expert tagging state
-  const [showExpertModal, setShowExpertModal] = useState(false)
   const [showActiveExpertsModal, setShowActiveExpertsModal] = useState(false)
   const [showDurationModal, setShowDurationModal] = useState(false)
   const [showPaymentModal, setShowPaymentModal] = useState(false)
@@ -91,12 +89,6 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "auto" })
   }, [messages])
-  const handleSelectExpert = (expert: Expert) => {
-    setSelectedExpert(expert)
-    setShowExpertModal(false)
-    setShowDurationModal(true)
-  }
-
   const handleSelectActiveExpert = (expertEmail: string) => {
     setSelectedExpertEmail(expertEmail)
     setShowActiveExpertsModal(false)
@@ -249,15 +241,10 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
       )}
 
       {/* Modals */}
-      <ActiveExpertsModal
+      <ExpertsSelectionModal
         isOpen={showActiveExpertsModal}
         onClose={() => setShowActiveExpertsModal(false)}
         onSelectExpert={handleSelectActiveExpert}
-      />
-      <ExpertSelectionModal
-        isOpen={showExpertModal}
-        onClose={() => setShowExpertModal(false)}
-        onSelectExpert={handleSelectExpert}
       />
       <SessionDurationModal
         isOpen={showDurationModal}

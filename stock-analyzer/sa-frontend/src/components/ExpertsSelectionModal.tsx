@@ -16,7 +16,7 @@ interface Props {
   onSelectExpert: (expertEmail: string) => void
 }
 
-export default function ActiveExpertsModal({ isOpen, onClose, onSelectExpert }: Props) {
+export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert }: Props) {
   const [experts, setExperts] = useState<ExpertStatus[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -74,7 +74,7 @@ export default function ActiveExpertsModal({ isOpen, onClose, onSelectExpert }: 
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xl w-full max-w-md mx-4 p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Active Experts</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Select an Expert</h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
