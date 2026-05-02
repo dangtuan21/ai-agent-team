@@ -43,11 +43,9 @@ function Splitter({ onDrag }: { onDrag: (delta: number) => void }) {
 }
 
 function extractSummary(rec: string): string {
-  const m = rec.match(/\*?\*?Verdict:?\*?\*?\s*([^\n]+)/i)
-  if (!m) return "Analysis complete — see the detail panel."
-  const verdict = m[1].replace(/\*/g, "").trim()
-  const short = verdict.split(/[.,]/)[0].trim()
-  return `Verdict: ${short}. See detail panel for full analysis.`
+  const m = rec.match(/\*?\*?Recommendation:?\*?\*?\s*([^\n]+)/i)
+  if (!m) return rec
+  return m[1].replace(/\*/g, "").trim()
 }
 
 function getSuggestions(symbol: string | null, symbolOrder: string[]): string[] {
@@ -184,7 +182,7 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
       setMessages(prev => {
         const updated = prev.map(m =>
           m.id === aiMessageId
-            ? { ...m, text: `Analysis complete for ${symbol}. ${extractSummary(recommendation)}`, loading: false }
+            ? { ...m, text: `${symbol} - Recommendation: ${extractSummary(recommendation)}`, loading: false }
             : m
         )
         if (currentSessionId) updateSession(currentSessionId, updated)
