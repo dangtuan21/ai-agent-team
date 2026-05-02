@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react"
 import { AuthProvider, useAuth } from "./contexts/AuthContext"
 import LandingPage from "./pages/LandingPage"
-import Home from "./pages/Home"
-import Login from "./pages/Login"
-import Register from "./pages/Register"
-import Expert from "./pages/Expert"
-import Users from "./pages/Users"
+import HomePage from "./pages/HomePage"
+import LoginPage from "./pages/LoginPage"
+import RegisterPage from "./pages/RegisterPage"
+import ExpertPage from "./pages/ExpertPage"
+import UsersPage from "./pages/UsersPage"
 
 function AppContent() {
   const [initialQuery, setInitialQuery] = useState<string | null>(null)
@@ -39,7 +39,7 @@ function AppContent() {
   // Show auth pages if requested
   if (authView === "login") {
     return (
-      <Login
+      <LoginPage
         onLogin={() => setAuthView(null)}
         onRegister={() => setAuthView("register")}
         onExpertLogin={() => {
@@ -50,7 +50,7 @@ function AppContent() {
     )
   }
   if (authView === "register") {
-    return <Register onRegister={() => setAuthView(null)} onLogin={() => setAuthView("login")} />
+    return <RegisterPage onRegister={() => setAuthView(null)} onLogin={() => setAuthView("login")} />
   }
 
   // Show Expert page if requested
@@ -58,7 +58,7 @@ function AppContent() {
     if (!isExpert) {
       setShowExpert(false)
     } else {
-      return <Expert />
+      return <ExpertPage />
     }
   }
 
@@ -67,13 +67,13 @@ function AppContent() {
     if (!isMember) {
       setShowUsers(false)
     } else {
-      return <Users onBack={() => setShowUsers(false)} />
+      return <UsersPage onBack={() => setShowUsers(false)} />
     }
   }
 
   // If there's an existing session, go directly to Home
   if (hasExistingSession) {
-    return <Home initialQuery={undefined} />
+    return <HomePage initialQuery={undefined} />
   }
 
   // Otherwise, show Landing page
@@ -87,7 +87,7 @@ function AppContent() {
     )
   }
 
-  return <Home initialQuery={initialQuery} onLogin={handleLoginFromHome} />
+  return <HomePage initialQuery={initialQuery} onLogin={handleLoginFromHome} />
 }
 
 export default function App() {

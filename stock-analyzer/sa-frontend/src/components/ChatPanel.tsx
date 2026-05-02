@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import type { Message } from "../types"
 import ExpertSelectionModal from "./ExpertSelectionModal"
+import ActiveExpertsModal from "./ActiveExpertsModal"
 import SessionDurationModal from "./SessionDurationModal"
 import PaymentAuthorizationModal from "./PaymentAuthorizationModal"
 import SessionTimer from "./SessionTimer"
@@ -77,10 +78,12 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
 
   // Expert tagging state
   const [showExpertModal, setShowExpertModal] = useState(false)
+  const [showActiveExpertsModal, setShowActiveExpertsModal] = useState(false)
   const [showDurationModal, setShowDurationModal] = useState(false)
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [showCompletionModal, setShowCompletionModal] = useState(false)
   const [selectedExpert, setSelectedExpert] = useState<Expert | null>(null)
+  const [selectedExpertEmail, setSelectedExpertEmail] = useState<string | null>(null)
   const [sessionDuration, setSessionDuration] = useState(0)
   const [sessionPrice, setSessionPrice] = useState(0)
   const [sessionActive, setSessionActive] = useState(false)
@@ -91,6 +94,20 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
   const handleSelectExpert = (expert: Expert) => {
     setSelectedExpert(expert)
     setShowExpertModal(false)
+    setShowDurationModal(true)
+  }
+
+  const handleSelectActiveExpert = (expertEmail: string) => {
+    setSelectedExpertEmail(expertEmail)
+    setShowActiveExpertsModal(false)
+    // Create an expert object from the email
+    const expert: Expert = {
+      id: expertEmail,
+      name: expertEmail.split('@')[0],
+      rating: 5,
+      specialization: "Stock Analysis"
+    }
+    setSelectedExpert(expert)
     setShowDurationModal(true)
   }
 
@@ -203,7 +220,7 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
             onClick={() => {
               console.log('Talk to an Expert button clicked')
               if (isAuthenticated) {
-                setShowExpertModal(true)
+                setShowActiveExpertsModal(true)
               } else {
                 setShowLoginDialog(true)
               }
@@ -213,7 +230,7 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
             title="Talk to an Expert"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c0.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
             </svg>
           </button>
         )}
@@ -232,6 +249,11 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
       )}
 
       {/* Modals */}
+      <ActiveExpertsModal
+        isOpen={showActiveExpertsModal}
+        onClose={() => setShowActiveExpertsModal(false)}
+        onSelectExpert={handleSelectActiveExpert}
+      />
       <ExpertSelectionModal
         isOpen={showExpertModal}
         onClose={() => setShowExpertModal(false)}

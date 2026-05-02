@@ -373,6 +373,22 @@ class WorkStatusResponse(BaseModel):
     updatedAt: str
 
 
+class PricingMode(BaseModel):
+    freeMode: bool | None = None
+    hourlyRateMode: int | None = None
+    userFavor: bool | None = None
+
+
+class PriceRatesRequest(BaseModel):
+    pricingModes: list[dict]
+
+
+class PriceRatesResponse(BaseModel):
+    userEmail: str
+    pricingModes: list[dict]
+    updatedAt: str
+
+
 @app.get("/api/expert/workstatus", response_model=WorkStatusResponse)
 async def get_work_status(user: dict = Depends(require_expert)):
     """Get current expert's work status."""
@@ -440,3 +456,37 @@ async def logout(user: dict = Depends(get_current_user)):
         )
 
     return {"message": "Logged out successfully"}
+
+
+@app.get("/api/expert/pricerates", response_model=PriceRatesResponse)
+async def get_price_rates(user: dict = Depends(require_expert)):
+    """Get current expert's price rates."""
+    db = await get_db()
+    price_doc = await db.priceRates.find_one({"userEmail": user["email"]})
+
+    if not price_doc:
+        # Default to empty pricing modes
+        return PriceRatesResponse(
+            userEmail=user["email"],
+            pricingModes=[],
+            updatedAt=datetime.utcnow().isoformat()
+        )
+
+    return PriceRatesResponse(
+        userEmail=price_doc["userEmail"],
+        pricingModes=price_doc["pricingModes"],
+        updatedAt=price_doc["updatedAt"].isoformat()
+    )
+
+
+@app.put("/api/expert/pricerates")
+async def update_price_rates(req: PriceRatesRequest, user: dict = Depends(require_expert)):
+    """Update expert's price rates."""
+    db = await get_db()
+    await db.priceRates.update_one(
+        {"userEmail": user["email"]},
+        {"$set": {"pricingModes": req.pricingModes, "updatedAt": datetime.utcnow()}},
+        upsert=True
+    )
+
+    return {"message": "Price rates updated successfully"}

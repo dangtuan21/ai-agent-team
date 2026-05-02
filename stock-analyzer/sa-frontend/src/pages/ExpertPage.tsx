@@ -4,10 +4,10 @@ import { API_BASE_URL } from "../config"
 import { useTheme } from "../hooks/useTheme"
 
 export default function Expert() {
-  const [features, setFeatures] = useState<string[]>([])
-  const [loading, setLoading] = useState(true)
   const [workStatus, setWorkStatus] = useState<"Active" | "Busy" | "Away">("Away")
   const [statusLoading, setStatusLoading] = useState(false)
+  const [priceRates, setPriceRates] = useState<Record<string, any>[]>([])
+  const [priceRatesLoading, setPriceRatesLoading] = useState(false)
   const { token, user, logout, isAuthenticated } = useAuth()
   const { theme, toggle } = useTheme()
 
@@ -24,6 +24,22 @@ export default function Expert() {
       }
     } catch (error) {
       console.error("Failed to fetch work status:", error)
+    }
+  }
+
+  const fetchPriceRates = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/expert/pricerates`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setPriceRates(data.pricingModes || [])
+      }
+    } catch (error) {
+      console.error("Failed to fetch price rates:", error)
     }
   }
 
@@ -48,6 +64,70 @@ export default function Expert() {
     }
   }
 
+  const handlePriceRateChange = async (newPricingModes: Record<string, any>[]) => {
+    setPriceRatesLoading(true)
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/expert/pricerates`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ pricingModes: newPricingModes }),
+      })
+      if (response.ok) {
+        setPriceRates(newPricingModes)
+      }
+    } catch (error) {
+      console.error("Failed to update price rates:", error)
+    } finally {
+      setPriceRatesLoading(false)
+    }
+  }
+
+  const isModeEnabled = (mode: string): boolean => {
+    return priceRates.some(m => mode in m && m[mode] === true || mode in m && typeof m[mode] === "number")
+  }
+
+  const getHourlyRate = (): number => {
+    const hourlyMode = priceRates.find(m => "hourlyRateMode" in m)
+    return hourlyMode?.hourlyRateMode || 50
+  }
+
+  const toggleMode = (mode: string) => {
+    let newPricingModes = [...priceRates]
+    const existingIndex = newPricingModes.findIndex(m => mode in m)
+
+    if (existingIndex >= 0) {
+      // Remove the mode
+      newPricingModes.splice(existingIndex, 1)
+    } else {
+      // Add the mode
+      if (mode === "freeMode") {
+        newPricingModes.push({ freeMode: true })
+      } else if (mode === "userFavor") {
+        newPricingModes.push({ userFavor: true })
+      } else if (mode === "hourlyRateMode") {
+        newPricingModes.push({ hourlyRateMode: getHourlyRate() })
+      }
+    }
+
+    handlePriceRateChange(newPricingModes)
+  }
+
+  const updateHourlyRate = (rate: number) => {
+    let newPricingModes = [...priceRates]
+    const existingIndex = newPricingModes.findIndex(m => "hourlyRateMode" in m)
+
+    if (existingIndex >= 0) {
+      newPricingModes[existingIndex] = { hourlyRateMode: rate }
+    } else {
+      newPricingModes.push({ hourlyRateMode: rate })
+    }
+
+    handlePriceRateChange(newPricingModes)
+  }
+
   const handleLogout = async () => {
     try {
       await fetch(`${API_BASE_URL}/api/auth/logout`, {
@@ -66,32 +146,30 @@ export default function Expert() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [featuresRes, statusRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/expert/features`, {
+        const [statusRes, priceRatesRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/api/expert/workstatus`, {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           }),
-          fetch(`${API_BASE_URL}/api/expert/workstatus`, {
+          fetch(`${API_BASE_URL}/api/expert/pricerates`, {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           }),
         ])
 
-        if (featuresRes.ok) {
-          const data = await featuresRes.json()
-          setFeatures(data.features)
-        }
-
         if (statusRes.ok) {
           const data = await statusRes.json()
           setWorkStatus(data.workStatus)
         }
+
+        if (priceRatesRes.ok) {
+          const data = await priceRatesRes.json()
+          setPriceRates(data.pricingModes || [])
+        }
       } catch (error) {
         console.error("Failed to fetch expert data:", error)
-      } finally {
-        setLoading(false)
       }
     }
     fetchData()
@@ -158,8 +236,8 @@ export default function Expert() {
 
       <div className="max-w-4xl mx-auto px-6 py-12">
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Expert Features</h2>
-          <p className="text-gray-600 dark:text-gray-400">Advanced tools and capabilities for expert users.</p>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Expert Dashboard</h2>
+          <p className="text-gray-600 dark:text-gray-400">Manage your work status and pricing preferences.</p>
         </div>
 
         {/* Work Status Controls */}
@@ -194,30 +272,77 @@ export default function Expert() {
           </p>
         </div>
 
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {features.map((feature) => (
-              <div
-                key={feature}
-                className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
-                    <span className="text-purple-600 dark:text-purple-400">⚡</span>
-                  </div>
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100">{feature}</h3>
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Access to {feature.toLowerCase()} capabilities.
-                </p>
+        {/* Price Rates Controls */}
+        <div className="mb-8 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Price Rates</h3>
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                id="freeMode"
+                checked={isModeEnabled("freeMode")}
+                onChange={() => toggleMode("freeMode")}
+                disabled={priceRatesLoading}
+                className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+              />
+              <label htmlFor="freeMode" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Free Mode
+              </label>
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                Offer free consultations
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                id="hourlyRateMode"
+                checked={isModeEnabled("hourlyRateMode")}
+                onChange={() => toggleMode("hourlyRateMode")}
+                disabled={priceRatesLoading}
+                className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+              />
+              <label htmlFor="hourlyRateMode" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                Hourly Rate Mode
+              </label>
+            </div>
+
+            {isModeEnabled("hourlyRateMode") && (
+              <div className="ml-7 flex items-center gap-3">
+                <label htmlFor="hourlyRate" className="text-sm text-gray-600 dark:text-gray-400">
+                  Rate ($/hour):
+                </label>
+                <input
+                  type="number"
+                  id="hourlyRate"
+                  value={getHourlyRate()}
+                  onChange={(e) => updateHourlyRate(Number(e.target.value))}
+                  disabled={priceRatesLoading}
+                  min="1"
+                  max="1000"
+                  className="w-24 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/40 focus:border-purple-500"
+                />
               </div>
-            ))}
+            )}
+
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                id="userFavor"
+                checked={isModeEnabled("userFavor")}
+                onChange={() => toggleMode("userFavor")}
+                disabled={priceRatesLoading}
+                className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+              />
+              <label htmlFor="userFavor" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                User Favor Mode
+              </label>
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                Accept user-determined payments
+              </span>
+            </div>
           </div>
-        )}
+        </div>
       </div>
     </div>
   )

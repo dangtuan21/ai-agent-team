@@ -26,3 +26,4 @@ async def init_db():
     db = await get_db()
     await db.users.create_index("email", unique=True)
     await db.works.create_index("userEmail", unique=True)
+    await db.priceRates.create_index("userEmail", unique=True)
