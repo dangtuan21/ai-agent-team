@@ -7,6 +7,7 @@ interface ExpertStatus {
   nickname: string | null
   workStatus: string
   updatedAt: string
+  pricingModes: Record<string, any>[]
 }
 
 interface Props {
@@ -27,11 +28,27 @@ export default function ActiveExpertsModal({ isOpen, onClose, onSelectExpert }: 
     }
   }, [isOpen])
 
+  const getPriceDisplay = (expert: ExpertStatus): string => {
+    if (expert.pricingModes.length === 0) return "Contact for pricing"
+    
+    const hasFree = expert.pricingModes.some(m => "freeMode" in m && m.freeMode === true)
+    const hourlyMode = expert.pricingModes.find(m => "hourlyRateMode" in m)
+    
+    if (hasFree && hourlyMode) {
+      return `Free or $${hourlyMode.hourlyRateMode}/hr`
+    } else if (hasFree) {
+      return "Free"
+    } else if (hourlyMode) {
+      return `$${hourlyMode.hourlyRateMode}/hr`
+    }
+    return "Contact for pricing"
+  }
+
   const fetchActiveExperts = async () => {
     setLoading(true)
     setError("")
     try {
-      const response = await fetch(`${API_BASE_URL}/api/expert/all-workstatus`, {
+      const response = await fetch(`${API_BASE_URL}/api/expert/all`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -93,8 +110,11 @@ export default function ActiveExpertsModal({ isOpen, onClose, onSelectExpert }: 
                       {expert.nickname || expert.userEmail}
                     </div>
                     <div className="text-xs text-gray-500 dark:text-gray-400">
-                      Active · Last seen {new Date(expert.updatedAt).toLocaleTimeString()}
+                      Last seen {new Date(expert.updatedAt).toLocaleTimeString()}
                     </div>
+                  </div>
+                  <div className="text-sm font-semibold text-purple-600 dark:text-purple-400">
+                    {getPriceDisplay(expert)}
                   </div>
                 </div>
               </button>

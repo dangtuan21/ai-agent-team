@@ -445,7 +445,7 @@ async def get_work_status(user: dict = Depends(require_expert)):
     )
 
 
-@app.get("/api/expert/all-workstatus")
+@app.get("/api/expert/all")
 async def get_all_work_status(user: dict = Depends(require_member_or_higher)):
     """Get all expert work statuses (for members to see who is available)."""
     db = await get_db()
@@ -454,11 +454,13 @@ async def get_all_work_status(user: dict = Depends(require_member_or_higher)):
     result = []
     for doc in work_docs:
         user_doc = await db.users.find_one({"email": doc["userEmail"]})
+        price_doc = await db.priceRates.find_one({"userEmail": doc["userEmail"]})
         result.append({
             "userEmail": doc["userEmail"],
             "nickname": user_doc.get("nickname") if user_doc else None,
             "workStatus": doc["workStatus"],
-            "updatedAt": doc["updatedAt"].isoformat()
+            "updatedAt": doc["updatedAt"].isoformat(),
+            "pricingModes": price_doc.get("pricingModes", []) if price_doc else []
         })
     
     return result
