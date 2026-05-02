@@ -4,7 +4,8 @@ import LandingPage from "./pages/LandingPage"
 import HomePage from "./pages/HomePage"
 import LoginPage from "./pages/LoginPage"
 import RegisterPage from "./pages/RegisterPage"
-import ExpertPage from "./pages/ExpertPage"
+import ExpertSettingsPage from "./pages/ExpertSettingsPage"
+import ExpertChatPage from "./pages/ExpertChatPage"
 import UsersPage from "./pages/UsersPage"
 
 function AppContent() {
@@ -13,6 +14,7 @@ function AppContent() {
   const [authView, setAuthView] = useState<"login" | "register" | null>(null)
   const [showExpert, setShowExpert] = useState(false)
   const [showUsers, setShowUsers] = useState(false)
+  const [showExpertSettings, setShowExpertSettings] = useState(false)
   const { isAuthenticated, user, isExpert, isMember, logout } = useAuth()
 
   const handleLoginFromHome = () => {
@@ -40,26 +42,40 @@ function AppContent() {
   if (authView === "login") {
     return (
       <LoginPage
-        onLogin={() => setAuthView(null)}
-        onRegister={() => setAuthView("register")}
-        onExpertLogin={() => {
+        onLogin={() => {
           setAuthView(null)
-          setShowExpert(true)
+          // Automatically show ExpertPage if user is expert
+          if (isExpert) {
+            setShowExpert(true)
+          }
         }}
+        onRegister={() => setAuthView("register")}
       />
     )
   }
   if (authView === "register") {
-    return <RegisterPage onRegister={() => setAuthView(null)} onLogin={() => setAuthView("login")} />
+    return (
+      <RegisterPage
+        onRegister={() => {
+          setAuthView(null)
+          // Automatically show ExpertPage if user is expert after registration
+          if (isExpert) {
+            setShowExpert(true)
+          }
+        }}
+        onLogin={() => setAuthView("login")}
+      />
+    )
   }
 
-  // Show Expert page if requested
-  if (showExpert) {
-    if (!isExpert) {
-      setShowExpert(false)
-    } else {
-      return <ExpertPage />
-    }
+  // Show Expert Settings page if requested
+  if (showExpertSettings && isExpert) {
+    return <ExpertSettingsPage onBack={() => setShowExpertSettings(false)} />
+  }
+
+  // Show Expert page if requested or if user is expert after login
+  if (showExpert || (isExpert && !authView)) {
+    return <ExpertChatPage onSettings={() => setShowExpertSettings(true)} />
   }
 
   // Show Users page if requested

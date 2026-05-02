@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useAuth } from "../contexts/AuthContext"
+import { useAuth, Role } from "../contexts/AuthContext"
 
 interface RegisterProps {
   onRegister: () => void
@@ -10,7 +10,8 @@ export default function Register({ onRegister, onLogin }: RegisterProps) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [role, setRole] = useState<"member" | "expert">("member")
+  const [nickname, setNickname] = useState("")
+  const [role, setRole] = useState<Role>(Role.Member)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const { register } = useAuth()
@@ -24,10 +25,15 @@ export default function Register({ onRegister, onLogin }: RegisterProps) {
       return
     }
 
+    if (role === Role.Expert && !nickname.trim()) {
+      setError("Nick name is required for experts")
+      return
+    }
+
     setLoading(true)
 
     try {
-      await register(email, password, role)
+      await register(email, password, role, nickname)
       onRegister()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed")
@@ -88,6 +94,20 @@ export default function Register({ onRegister, onLogin }: RegisterProps) {
               />
             </div>
             <div>
+              <label htmlFor="nickname" className="sr-only">
+                {role === "expert" ? "Nick name (Required)" : "Nick name (Optional)"}
+              </label>
+              <input
+                id="nickname"
+                name="nickname"
+                type="text"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                placeholder={role === "expert" ? "Nick name (Required)" : "Nick name (Optional)"}
+              />
+            </div>
+            <div>
               <label htmlFor="confirmPassword" className="sr-only">
                 Confirm Password
               </label>
@@ -112,9 +132,9 @@ export default function Register({ onRegister, onLogin }: RegisterProps) {
                     <input
                       type="radio"
                       name="role"
-                      value="member"
-                      checked={role === "member"}
-                      onChange={(e) => setRole(e.target.value as "member" | "expert")}
+                      value={Role.Member}
+                      checked={role === Role.Member}
+                      onChange={() => setRole(Role.Member)}
                       className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
                     />
                     <span className="text-sm font-medium text-gray-700">Member</span>
@@ -126,9 +146,9 @@ export default function Register({ onRegister, onLogin }: RegisterProps) {
                     <input
                       type="radio"
                       name="role"
-                      value="expert"
-                      checked={role === "expert"}
-                      onChange={(e) => setRole(e.target.value as "member" | "expert")}
+                      value={Role.Expert}
+                      checked={role === Role.Expert}
+                      onChange={() => setRole(Role.Expert)}
                       className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300"
                     />
                     <span className="text-sm font-medium text-gray-700">Expert</span>

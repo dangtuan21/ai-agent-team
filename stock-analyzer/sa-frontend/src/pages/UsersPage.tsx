@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react"
-import { useAuth } from "../contexts/AuthContext"
+import { useAuth, Role } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
 
 interface User {
   id: string
   email: string
-  role: "guest" | "member" | "expert"
+  role: Role | "guest"
   created_at: string
 }
 

@@ -3,6 +3,7 @@ import asyncio
 import json
 from datetime import datetime
 from contextlib import asynccontextmanager
+from enum import Enum
 from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -15,6 +16,13 @@ from bson import ObjectId
 load_dotenv()
 
 security = HTTPBearer()
+
+
+# ── Enums ─────────────────────────────────────────────────────────────────────
+
+class Role(str, Enum):
+    MEMBER = "member"
+    EXPERT = "expert"
 
 
 @asynccontextmanager
@@ -135,7 +143,8 @@ class QueryResponse(BaseModel):
 class RegisterRequest(BaseModel):
     email: str
     password: str
-    role: str = "guest"  # guest, member, expert
+    role: Role
+    nickname: str | None = None
 
 class LoginRequest(BaseModel):
     email: str
@@ -145,7 +154,12 @@ class UserResponse(BaseModel):
     id: str
     email: str
     role: str
+    nickname: str | None = None
     created_at: str
+
+
+class NicknameRequest(BaseModel):
+    nickname: str
 
 
 # ── Auth Middleware ─────────────────────────────────────────────────────────────
@@ -161,20 +175,20 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         )
     return user_info
 
-async def require_role(required_role: str):
+async def require_role(required_role: Role):
     """Dependency to require a specific role."""
     async def role_checker(user: dict = Depends(get_current_user)):
-        if user["role"] != required_role and user["role"] != "expert":
+        if user["role"] != required_role.value and user["role"] != Role.EXPERT.value:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Requires {required_role} role"
+                detail=f"Requires {required_role.value} role"
             )
         return user
     return role_checker
 
 async def require_member_or_higher(user: dict = Depends(get_current_user)):
     """Dependency to require member or expert role."""
-    if user["role"] not in ["member", "expert"]:
+    if user["role"] not in [Role.MEMBER.value, Role.EXPERT.value]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Requires member or expert role"
@@ -183,7 +197,7 @@ async def require_member_or_higher(user: dict = Depends(get_current_user)):
 
 async def require_expert(user: dict = Depends(get_current_user)):
     """Dependency to require expert role."""
-    if user["role"] != "expert":
+    if user["role"] != Role.EXPERT.value:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Requires expert role"
@@ -195,16 +209,20 @@ async def require_expert(user: dict = Depends(get_current_user)):
 
 @app.post("/api/auth/register", response_model=UserResponse)
 async def register(req: RegisterRequest):
-    if req.role not in ["member", "expert"]:
-        raise HTTPException(status_code=400, detail="Invalid role")
     db = await get_db()
     existing_user = await db.users.find_one({"email": req.email})
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
+    # Check if nickname is already taken
+    if req.nickname:
+        existing_nickname = await db.users.find_one({"nickname": req.nickname})
+        if existing_nickname:
+            raise HTTPException(status_code=400, detail="Nickname already taken")
     user_doc = {
         "email": req.email,
         "password_hash": hash_password(req.password),
-        "role": req.role,
+        "role": req.role.value,
+        "nickname": req.nickname,
         "created_at": datetime.utcnow(),
         "updated_at": datetime.utcnow(),
     }
@@ -212,7 +230,8 @@ async def register(req: RegisterRequest):
     return UserResponse(
         id=str(result.inserted_id),
         email=req.email,
-        role=req.role,
+        role=req.role.value,
+        nickname=req.nickname,
         created_at=user_doc["created_at"].isoformat()
     )
 
@@ -231,7 +250,7 @@ async def login(req: LoginRequest):
     token = create_token(str(user["_id"]), user["email"], user["role"])
 
     # Set work status to Active for experts
-    if user["role"] == "expert":
+    if user["role"] == Role.EXPERT.value:
         await db.works.update_one(
             {"userEmail": user["email"]},
             {"$set": {"workStatus": "Active", "updatedAt": datetime.utcnow()}},
@@ -244,6 +263,7 @@ async def login(req: LoginRequest):
             "id": str(user["_id"]),
             "email": user["email"],
             "role": user["role"],
+            "nickname": user.get("nickname"),
         }
     }
 
@@ -254,13 +274,28 @@ async def get_me(user: dict = Depends(get_current_user)):
     user_doc = await db.users.find_one({"_id": ObjectId(user["user_id"])})
     if not user_doc:
         raise HTTPException(status_code=404, detail="User not found")
-    
+
     return UserResponse(
         id=str(user_doc["_id"]),
         email=user_doc["email"],
         role=user_doc["role"],
+        nickname=user_doc.get("nickname"),
         created_at=user_doc["created_at"].isoformat()
     )
+
+@app.put("/api/auth/nickname")
+async def update_nickname(req: NicknameRequest, user: dict = Depends(get_current_user)):
+    """Update current user's nickname."""
+    db = await get_db()
+    # Check if nickname is already taken by another user
+    existing_nickname = await db.users.find_one({"nickname": req.nickname, "_id": {"$ne": ObjectId(user["user_id"])}})
+    if existing_nickname:
+        raise HTTPException(status_code=400, detail="Nickname already taken")
+    await db.users.update_one(
+        {"_id": ObjectId(user["user_id"])},
+        {"$set": {"nickname": req.nickname, "updated_at": datetime.utcnow()}}
+    )
+    return {"message": "Nickname updated successfully"}
 
 @app.put("/api/users/{user_id}/role")
 async def update_user_role(
@@ -273,7 +308,7 @@ async def update_user_role(
         raise HTTPException(status_code=400, detail="Invalid role")
     
     # Only members can tag users as expert
-    if current_user["role"] == "member" and role != "expert":
+    if current_user["role"] == Role.MEMBER.value and role != Role.EXPERT.value:
         raise HTTPException(status_code=403, detail="Members can only tag users as expert")
     
     db = await get_db()
@@ -448,7 +483,7 @@ async def logout(user: dict = Depends(get_current_user)):
     db = await get_db()
 
     # Set work status to Away for experts
-    if user["role"] == "expert":
+    if user["role"] == Role.EXPERT.value:
         await db.works.update_one(
             {"userEmail": user["email"]},
             {"$set": {"workStatus": "Away", "updatedAt": datetime.utcnow()}},

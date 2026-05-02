@@ -1,17 +1,23 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react"
 import { API_BASE_URL } from "../config"
 
+export enum Role {
+  Member = "member",
+  Expert = "expert"
+}
+
 interface User {
   id: string
   email: string
-  role: "member" | "expert"
+  role: Role
+  nickname?: string
 }
 
 interface AuthContextType {
   user: User | null
   token: string | null
   login: (email: string, password: string) => Promise<void>
-  register: (email: string, password: string, role: "member" | "expert") => Promise<void>
+  register: (email: string, password: string, role: Role, nickname?: string) => Promise<void>
   logout: () => void
   isAuthenticated: boolean
   isGuest: boolean
@@ -54,11 +60,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("user", JSON.stringify(data.user))
   }
 
-  const register = async (email: string, password: string, role: "member" | "expert") => {
+  const register = async (email: string, password: string, role: Role, nickname?: string) => {
     const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, role }),
+      body: JSON.stringify({ email, password, role, nickname }),
     })
 
     if (!response.ok) {
@@ -86,8 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout,
     isAuthenticated: !!user,
     isGuest: !user,
-    isMember: user?.role === "member" || user?.role === "expert",
-    isExpert: user?.role === "expert",
+    isMember: user?.role === Role.Member || user?.role === Role.Expert,
+    isExpert: user?.role === Role.Expert,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
