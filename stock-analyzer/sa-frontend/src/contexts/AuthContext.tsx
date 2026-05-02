@@ -19,6 +19,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string, role: Role, nickname?: string) => Promise<void>
   logout: () => void
+  refreshUser: () => void
   isAuthenticated: boolean
   isGuest: boolean
   isMember: boolean
@@ -84,12 +85,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("user")
   }
 
+  const refreshUser = () => {
+    const storedUser = localStorage.getItem("user")
+    if (storedUser) {
+      setUser(JSON.parse(storedUser))
+    }
+  }
+
   const value: AuthContextType = {
     user,
     token,
     login,
     register,
     logout,
+    refreshUser,
     isAuthenticated: !!user,
     isGuest: !user,
     isMember: user?.role === Role.Member || user?.role === Role.Expert,

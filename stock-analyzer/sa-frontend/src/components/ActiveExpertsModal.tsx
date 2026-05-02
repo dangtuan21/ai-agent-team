@@ -4,6 +4,7 @@ import { useAuth } from "../contexts/AuthContext"
 
 interface ExpertStatus {
   userEmail: string
+  nickname: string | null
   workStatus: string
   updatedAt: string
 }
@@ -89,7 +90,7 @@ export default function ActiveExpertsModal({ isOpen, onClose, onSelectExpert }: 
                   <div className="w-2 h-2 rounded-full bg-green-500" />
                   <div className="flex-1">
                     <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      {expert.userEmail}
+                      {expert.nickname || expert.userEmail}
                     </div>
                     <div className="text-xs text-gray-500 dark:text-gray-400">
                       Active · Last seen {new Date(expert.updatedAt).toLocaleTimeString()}

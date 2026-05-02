@@ -451,14 +451,17 @@ async def get_all_work_status(user: dict = Depends(require_member_or_higher)):
     db = await get_db()
     work_docs = await db.works.find().to_list(length=100)
 
-    return [
-        {
+    result = []
+    for doc in work_docs:
+        user_doc = await db.users.find_one({"email": doc["userEmail"]})
+        result.append({
             "userEmail": doc["userEmail"],
+            "nickname": user_doc.get("nickname") if user_doc else None,
             "workStatus": doc["workStatus"],
             "updatedAt": doc["updatedAt"].isoformat()
-        }
-        for doc in work_docs
-    ]
+        })
+    
+    return result
 
 
 @app.put("/api/expert/workstatus")

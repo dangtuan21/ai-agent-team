@@ -12,7 +12,7 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
   const [nickname, setNickname] = useState("")
   const [saving, setSaving] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
-  const { token, user, logout } = useAuth()
+  const { token, user, refreshUser, logout } = useAuth()
 
   const fetchWorkStatus = async () => {
     try {
@@ -137,6 +137,7 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
       if (meRes.ok) {
         const userData = await meRes.json()
         localStorage.setItem("user", JSON.stringify(userData))
+        refreshUser()
       }
 
       onBack?.()
