@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { ConversationModel } from './models/conversation.model';
 import jwt from 'jsonwebtoken';
 import { UserModel } from './schemas/user.schema';
+import { UserSettingsModel } from './schemas/user-settings.schema';
 import { WorkStatus } from './types';
 
 export function setupSocket(httpServer: HttpServer) {
@@ -98,10 +99,13 @@ export function setupSocket(httpServer: HttpServer) {
       conversation.status = 'active';
       await conversation.save();
 
-      // Update expert workStatus to Busy
-      await UserModel.findByIdAndUpdate(expertId, { workStatus: WorkStatus.Busy });
-
       socket.join(`conv_${conversationId}`);
+
+      // Update expert workStatus to Busy (non-blocking)
+      UserSettingsModel.findOneAndUpdate(
+        { userEmail: socket.data.email },
+        { workStatus: WorkStatus.Busy }
+      ).catch(() => {});
       
       // Notify user that expert joined
       io.to(`conv_${conversationId}`).emit('conversation:started', {
@@ -154,8 +158,15 @@ export function setupSocket(httpServer: HttpServer) {
         conversation.status = 'closed';
         await conversation.save();
 
-        // Update expert workStatus back to Away
-        await UserModel.findByIdAndUpdate(conversation.expertId, { workStatus: WorkStatus.Away });
+        // Update expert workStatus back to Active (non-blocking)
+        UserModel.findById(conversation.expertId).then(expert => {
+          if (expert) {
+            UserSettingsModel.findOneAndUpdate(
+              { userEmail: expert.email },
+              { workStatus: WorkStatus.Active }
+            ).catch(() => {});
+          }
+        }).catch(() => {});
       }
       io.to(`conv_${conversationId}`).emit('conversation:ended', { conversationId });
     });
