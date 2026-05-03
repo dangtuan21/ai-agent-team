@@ -1,54 +1,77 @@
 services:
 
+  sa-backend:
+    build:
+      context: ./stock-analyzer/sa-backend
+    container_name: sa-backend
+    ports:
+      - "3040:3040"
+    env_file: ./stock-analyzer/sa-backend/.env
+    environment:
+      SA_AI_URL: http://sa-ai:5040
+    depends_on:
+      - sa-ai
+    restart: always
+    networks:
+      - agentic-network
+
   sa-frontend:
     build:
-      context: ../stock-analyzer/sa-frontend
+      context: ./stock-analyzer/sa-frontend
+      args:
+        API_BASE_URL: ${API_BASE_URL:-http://localhost:3040}
     container_name: sa-frontend
     ports:
       - "6040:80"
+    depends_on:
+      - sa-backend
     restart: always
     networks:
       - agentic-network
 
   sa-ai:
     build:
-      context: ../stock-analyzer/sa-ai
+      context: ./stock-analyzer/sa-ai
     container_name: sa-ai
     ports:
       - "5040:5040"
-    env_file: ../stock-analyzer/sa-ai/.env
+    env_file: ./stock-analyzer/sa-ai/.env
     environment:
       LOG_FILE: /app/logs/sa-ai.log
     volumes:
       - sa-ai-logs:/app/logs
-      - ../stock-analyzer/sa-ai/config:/app/config:ro
+      - ./stock-analyzer/sa-ai/config:/app/config:ro
     restart: always
     networks:
       - agentic-network
 
   am-frontend:
     build:
-      context: ../agent-monitor/am-frontend
+      context: ./agent-monitor/am-frontend
     container_name: am-frontend
     ports:
       - "8040:80"
+    depends_on:
+      - am-backend
     restart: always
     networks:
       - agentic-network
 
   am-backend:
     build:
-      context: ../agent-monitor/am-backend
+      context: ./agent-monitor/am-backend
     container_name: am-backend
     ports:
       - "4040:4040"
-    env_file: ../agent-monitor/am-backend/.env
+    env_file: ./agent-monitor/am-backend/.env
     environment:
       LOG_DIRS: /logs
       CONFIG_DIR: /app/config
     volumes:
       - sa-ai-logs:/logs:ro
-      - ../agent-monitor/am-backend/src/config:/app/config:ro
+      - ./agent-monitor/am-backend/src/config:/app/config:ro
+    depends_on:
+      - sa-ai
     restart: always
     networks:
       - agentic-network
