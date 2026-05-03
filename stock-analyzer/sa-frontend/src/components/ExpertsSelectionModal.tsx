@@ -3,7 +3,7 @@ import { API_BASE_URL } from "../config"
 import { useAuth } from "../contexts/AuthContext"
 
 interface ExpertStatus {
-  userEmail: string
+  email: string
   nickname: string | null
   workStatus: string
   updatedAt: string
@@ -31,7 +31,6 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
   useEffect(() => {
     if (isOpen) {
       fetchActiveExperts()
-      // Reset selection when modal opens
       setSelectedExpert(null)
       setSelectedPricingMode(null)
       setExpandedExpert(null)
@@ -64,7 +63,12 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
 
   const handleExpertClick = (expert: ExpertStatus) => {
     setSelectedExpert(expert)
-    setExpandedExpert(expert.userEmail)
+    // Toggle expansion: if clicking the same expert, collapse it; otherwise expand the new one
+    if (expandedExpert === expert.email) {
+      setExpandedExpert(null)
+    } else {
+      setExpandedExpert(expert.email)
+    }
     // Default to free mode if available, otherwise hourly mode or null
     if (expert.pricingModes.freeMode?.enabled) {
       setSelectedPricingMode({ freeMode: true })
@@ -81,7 +85,7 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
 
   const handleConfirm = () => {
     if (selectedExpert) {
-      onSelectExpert(selectedExpert.userEmail, selectedPricingMode || undefined)
+      onSelectExpert(selectedExpert.email, selectedPricingMode || undefined)
     }
     onClose()
   }
@@ -143,22 +147,20 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
           <div className="space-y-2 max-h-96 overflow-y-auto">
             {experts.map((expert) => (
               <div 
-                key={expert.userEmail} 
-                className={`border rounded-lg overflow-hidden transition-colors ${
-                  selectedExpert?.userEmail === expert.userEmail 
-                    ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20' 
-                    : 'border-gray-200 dark:border-gray-700 hover:border-purple-400 dark:hover:border-purple-600'
+                key={expert.email} 
+                className={`border rounded-lg overflow-hidden cursor-pointer transition-colors ${
+                  selectedExpert?.email === expert.email
+                    ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20'
+                    : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/10'
                 }`}
+                onClick={() => handleExpertClick(expert)}
               >
-                <button
-                  onClick={() => handleExpertClick(expert)}
-                  className="w-full text-left px-4 py-3 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
-                >
+                <div className="w-full text-left px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <div className={`w-2 h-2 rounded-full ${selectedExpert?.userEmail === expert.userEmail ? 'bg-purple-500' : 'bg-green-500'}`} />
+                    <div className={`w-2 h-2 rounded-full ${selectedExpert?.email === expert.email ? 'bg-purple-500' : 'bg-green-500'}`} />
                     <div className="flex-1">
                       <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                        {expert.nickname || expert.userEmail}
+                        {expert.nickname || expert.email}
                       </div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         Last seen {new Date(expert.updatedAt).toLocaleTimeString()}
@@ -168,9 +170,9 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
                       {getPriceDisplay(expert)}
                     </div>
                   </div>
-                </button>
-                {expandedExpert === expert.userEmail && (
-                  <div className="px-4 py-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+                </div>
+                {expandedExpert === expert.email && (
+                  <div className="px-4 py-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700" onClick={(e) => e.stopPropagation()}>
                     {expert.pricingModes.freeMode?.enabled || expert.pricingModes.hourlyRateMode?.enabled ? (
                       <div className="flex gap-4">
                         {expert.pricingModes.freeMode?.enabled && (
@@ -179,7 +181,7 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
                           >
                             <input
                               type="radio"
-                              name={`pricing-${expert.userEmail}`}
+                              name={`pricing-${expert.email}`}
                               value="freeMode"
                               checked={selectedPricingMode?.freeMode === true}
                               onChange={() => handlePricingModeSelect({ freeMode: true })}
@@ -196,7 +198,7 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
                           >
                             <input
                               type="radio"
-                              name={`pricing-${expert.userEmail}`}
+                              name={`pricing-${expert.email}`}
                               value="hourlyRateMode"
                               checked={selectedPricingMode?.hourlyRateMode === expert.pricingModes.hourlyRateMode?.value}
                               onChange={() => handlePricingModeSelect({ hourlyRateMode: expert.pricingModes.hourlyRateMode?.value })}
