@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { Work } from '../types';
+import { Work, WorkStatus } from '../types';
 
 const WorkSchema = new Schema<Work & Document>({
   userEmail: {
@@ -9,7 +9,7 @@ const WorkSchema = new Schema<Work & Document>({
   },
   workStatus: {
     type: String,
-    enum: ['Active', 'Busy', 'Away'],
+    enum: Object.values(WorkStatus),
     required: true
   },
   updatedAt: {

@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { ConversationModel } from './models/conversation.model';
 import jwt from 'jsonwebtoken';
 import { UserModel } from './schemas/user.schema';
+import { WorkStatus } from './types';
 
 export function setupSocket(httpServer: HttpServer) {
   const io = new Server(httpServer, {
@@ -97,6 +98,9 @@ export function setupSocket(httpServer: HttpServer) {
       conversation.status = 'active';
       await conversation.save();
 
+      // Update expert workStatus to Busy
+      await UserModel.findByIdAndUpdate(expertId, { workStatus: WorkStatus.Busy });
+
       socket.join(`conv_${conversationId}`);
       
       // Notify user that expert joined
@@ -149,6 +153,9 @@ export function setupSocket(httpServer: HttpServer) {
       if (conversation) {
         conversation.status = 'closed';
         await conversation.save();
+
+        // Update expert workStatus back to Away
+        await UserModel.findByIdAndUpdate(conversation.expertId, { workStatus: WorkStatus.Away });
       }
       io.to(`conv_${conversationId}`).emit('conversation:ended', { conversationId });
     });

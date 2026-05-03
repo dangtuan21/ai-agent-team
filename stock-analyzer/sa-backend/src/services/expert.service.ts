@@ -1,7 +1,7 @@
 import { WorkModel } from '../schemas/work.schema';
 import { PriceRateModel } from '../schemas/price-rate.schema';
 import { UserModel } from '../schemas/user.schema';
-import { WorkStatusDto, PriceRatesDto, Work, PriceRate, User, Role } from '../types';
+import { WorkStatusDto, PriceRatesDto, Work, PriceRate, User, Role, WorkStatus } from '../types';
 
 export class ExpertService {
   async getWorkStatus(email: string): Promise<Work> {
@@ -69,7 +69,7 @@ export class ExpertService {
 
   async updateAllSettings(email: string, nickname: string, workStatus: string, pricingModes: Record<string, any>[]): Promise<{ user: User; work: Work; priceRate: PriceRate }> {
     const user = await this.updateNickname(email, nickname);
-    const work = await this.updateWorkStatus(email, { workStatus: workStatus as "Active" | "Busy" | "Away" });
+    const work = await this.updateWorkStatus(email, { workStatus: workStatus as WorkStatus });
     
     // Transform pricing modes from frontend format to database format
     const transformedPricingModes = pricingModes.map(mode => {

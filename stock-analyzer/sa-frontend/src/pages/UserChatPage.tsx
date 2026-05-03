@@ -146,20 +146,30 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
     }
 
     const onMessageReceive = (data: any) => {
-      if (data.senderId === myUserId) return
       setMessages(prev => [...prev, {
         id: `msg-${data.timestamp || Date.now()}`,
-        role: 'ai' as const,
+        role: (data.senderId === myUserId ? 'user' : 'ai') as 'user' | 'ai',
         text: data.text,
+      }])
+    }
+
+    const onConversationEnded = () => {
+      setActiveConversationId(null)
+      setMessages(prev => [...prev, {
+        id: `system-end-${Date.now()}`,
+        role: 'ai' as const,
+        text: 'The expert has ended the conversation.',
       }])
     }
 
     socketService.on('conversation:started', onConversationStarted)
     socketService.on('message:receive', onMessageReceive)
+    socketService.on('conversation:ended', onConversationEnded)
 
     return () => {
       socketService.off('conversation:started', onConversationStarted)
       socketService.off('message:receive', onMessageReceive)
+      socketService.off('conversation:ended', onConversationEnded)
     }
   }, [isAuthenticated, token])
 
@@ -249,9 +259,8 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
     const q = (query ?? chatInput).trim()
     if (!q || isLoading) return
 
-    // Expert chat mode: route via socket
+    // Expert chat mode: route via socket (no optimistic add — rely on server echo)
     if (activeConversationId) {
-      setMessages(prev => [...prev, { id: `u-${Date.now()}`, role: "user", text: q }])
       setChatInput("")
       socketService.sendMessage(activeConversationId, q)
       return
@@ -352,6 +361,7 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
             onSend={handleChatSend}
             isAuthenticated={isAuthenticated}
             onLogin={onLogin}
+            useExpertAvatar={activeConversationId !== null}
           />
         </div>
 

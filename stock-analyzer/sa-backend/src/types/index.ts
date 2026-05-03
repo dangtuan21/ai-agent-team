@@ -3,6 +3,12 @@ export enum Role {
   EXPERT = 'expert'
 }
 
+export enum WorkStatus {
+  Active = 'Active',
+  Busy = 'Busy',
+  Away = 'Away'
+}
+
 export interface User {
   _id?: string;
   email: string;
@@ -16,7 +22,7 @@ export interface User {
 export interface Work {
   _id?: string;
   userEmail: string;
-  workStatus: 'Active' | 'Busy' | 'Away';
+  workStatus: WorkStatus;
   updatedAt: Date;
 }
 
@@ -49,7 +55,7 @@ export interface UpdateNicknameDto {
 }
 
 export interface WorkStatusDto {
-  workStatus: 'Active' | 'Busy' | 'Away';
+  workStatus: WorkStatus;
 }
 
 export interface PriceRatesDto {

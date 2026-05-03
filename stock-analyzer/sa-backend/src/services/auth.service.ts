@@ -1,7 +1,7 @@
 import { UserModel } from '../schemas/user.schema';
 import { WorkModel } from '../schemas/work.schema';
 import { UserSettingsModel } from '../schemas/user-settings.schema';
-import { RegisterDto, LoginDto, User, Role } from '../types';
+import { RegisterDto, LoginDto, User, Role, WorkStatus } from '../types';
 import { hashPassword, verifyPassword } from '../utils/password';
 
 export class AuthService {
@@ -40,7 +40,7 @@ export class AuthService {
     if (dto.role === Role.EXPERT) {
       const work = new WorkModel({
         userEmail: dto.email,
-        workStatus: 'Away'
+        workStatus: WorkStatus.Away
       });
       await work.save();
     }
@@ -76,7 +76,7 @@ export class AuthService {
       // Set work status to Active for experts on login
       await UserSettingsModel.findOneAndUpdate(
         { userEmail: user.email },
-        { workStatus: 'Active', updatedAt: new Date() }
+        { workStatus: WorkStatus.Active, updatedAt: new Date() }
       );
     }
 
@@ -132,7 +132,7 @@ export class AuthService {
     if (role === Role.EXPERT) {
       await WorkModel.findOneAndUpdate(
         { userEmail: email },
-        { workStatus: 'Away', updatedAt: new Date() }
+        { workStatus: WorkStatus.Away, updatedAt: new Date() }
       );
     }
   }
