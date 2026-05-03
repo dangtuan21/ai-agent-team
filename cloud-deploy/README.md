@@ -22,14 +22,16 @@ Example:
 ./deploy-lightsail.sh 44.200.36.100 LightsailDefaultKey-us-east-1.pem
 ```
 
+The deployment script automatically sets the production API URL for the frontend.
+
 ### 2. Configure Firewall
 
 After deployment, you must open the required ports in the Lightsail console:
 
 1. Go to Lightsail console → your instance → Networking tab
 2. Under "Firewall", add rules for:
-   - **TCP: 3040** (Stock Analyzer Backend)
-   - **TCP: 7040** (Stock Analyzer AI Service)
+   - **TCP: 3040** (Stock Analyzer Backend with Socket.io)
+   - **TCP: 5040** (Stock Analyzer AI Service)
    - **TCP: 4040** (Agent Monitor Backend)
    - **TCP: 6040** (Stock Analyzer Frontend)
    - **TCP: 8040** (Agent Monitor Frontend)
@@ -40,7 +42,7 @@ After deployment, you must open the required ports in the Lightsail console:
 
 - Stock Analyzer Frontend: http://<server-ip>:6040
 - Stock Analyzer Backend: http://<server-ip>:3040/docs
-- Stock Analyzer AI: http://<server-ip>:7040/docs
+- Stock Analyzer AI: http://<server-ip>:5040/docs
 - Agent Monitor Frontend: http://<server-ip>:8040
 - Agent Monitor Backend: http://<server-ip>:4040
 
@@ -60,8 +62,8 @@ The `docker-compose.yml` file defines 5 services:
 
 | Service | Port | Description |
 |---------|------|-------------|
-| sa-backend | 3040 | Stock Analyzer Node.js backend (Fastify) |
-| sa-ai | 7040 | Stock Analyzer Python backend (FastAPI) |
+| sa-backend | 3040 | Stock Analyzer Node.js backend (Fastify with Socket.io) |
+| sa-ai | 5040 | Stock Analyzer Python backend (FastAPI) |
 | sa-frontend | 6040 | Stock Analyzer React frontend (nginx) |
 | am-frontend | 8040 | Agent Monitor React frontend (nginx) |
 | am-backend | 4040 | Agent Monitor Node.js backend (Express) |
@@ -76,7 +78,7 @@ Required environment variables are in the `.env` files:
   - `PORT` - Default: 3040
   - `MONGO_URI` - MongoDB connection string
   - `JWT_SECRET` - JWT secret for authentication
-  - `SA_AI_URL` - URL to sa-ai service (http://sa-ai:7040)
+  - `SA_AI_URL` - URL to sa-ai service (http://sa-ai:5040)
 
 - `stock-analyzer/sa-ai/.env`:
   - `OPENROUTER_API_KEY` - Required for LLM API calls
@@ -133,7 +135,7 @@ ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose up --b
 │                   ┌─────────────┐                      │
 │                   │   sa-ai     │                      │
 │                   │  (FastAPI)  │                      │
-│                   │    :7040    │                      │
+│                   │    :5040    │                      │
 │                   └─────────────┘                      │
 │                          │                              │
 │                   ┌─────────────┐                      │
