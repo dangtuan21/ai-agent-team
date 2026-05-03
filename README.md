@@ -80,7 +80,14 @@ If ports 6040, 3040, 7040, 4040, or 8040 are already in use, modify the port map
 - Natural language queries about stocks
 - **Chat Session Persistence**: Chat history is automatically saved to localStorage and restored on page refresh
 
-### Expert Tagging (New)
+### Authentication & User Management
+
+- JWT-based authentication system
+- User registration and login
+- Role-based access control (member, expert)
+- User profile management with settings
+
+### Expert Tagging
 
 Chat with human experts for personalized advice. Features:
 - **Expert Selection**: Choose from online experts with ratings and specializations
