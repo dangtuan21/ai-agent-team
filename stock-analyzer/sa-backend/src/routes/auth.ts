@@ -28,6 +28,7 @@ export async function authRoutes(fastify: FastifyInstance) {
     try {
       const result = await authService.login(request.body as any);
       const token = fastify.jwt.sign({ 
+        userId: (result.user as any)._id?.toString(),
         email: result.user.email, 
         role: result.user.role,
         nickname: result.user.nickname 

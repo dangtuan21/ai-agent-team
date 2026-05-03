@@ -3,12 +3,15 @@ import cors from '@fastify/cors';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import dotenv from 'dotenv';
+import { createServer } from 'http';
 import dbPlugin from './plugins/db';
 import authPlugin from './plugins/auth';
 import { authRoutes } from './routes/auth';
 import { userRoutes } from './routes/user';
 import { userSettingRoutes } from './routes/userSetting';
 import { aiRoutes } from './routes/ai';
+import { conversationRoutes } from './routes/conversation';
+import { setupSocket } from './socket';
 
 dotenv.config();
 
@@ -56,6 +59,7 @@ fastify.register(authRoutes);
 fastify.register(userRoutes);
 fastify.register(userSettingRoutes);
 fastify.register(aiRoutes);
+fastify.register(conversationRoutes);
 
 // Health check
 fastify.get('/health', async () => {
@@ -65,8 +69,13 @@ fastify.get('/health', async () => {
 // Start server
 const start = async () => {
   try {
+    // Attach Socket.io to the underlying Node.js HTTP server before listening
+    setupSocket(fastify.server);
+    
     await fastify.listen({ port: 3040, host: '0.0.0.0' });
+    
     console.log('Server running on http://localhost:3040');
+    console.log('Socket.io server attached');
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

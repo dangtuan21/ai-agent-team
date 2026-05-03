@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react"
 import { API_BASE_URL } from "../config"
 import { useAuth } from "../contexts/AuthContext"
+import { socketService } from "../services/socket.service"
 
 interface ExpertStatus {
+  _id: string
   email: string
   nickname: string | null
   workStatus: string
@@ -84,7 +86,8 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
   }
 
   const handleConfirm = () => {
-    if (selectedExpert) {
+    if (selectedExpert && token) {
+      socketService.requestExpertWhenReady(selectedExpert._id)
       onSelectExpert(selectedExpert.email, selectedPricingMode || undefined)
     }
     onClose()

@@ -1,15 +1,13 @@
 import { useState, useEffect } from "react"
-import { useAuth, Role } from "../contexts/AuthContext"
+import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
+import { socketService } from "../services/socket.service"
 import ChatPanel from "../components/ChatPanel"
 import type { Message } from "../types"
 
-interface User {
-  id: string
-  email: string
-  role: Role | "guest"
-  nickname?: string
-  created_at: string
+interface WaitingUser {
+  conversationId: string
+  user: { email: string; nickname?: string }
 }
 
 interface ExpertChatPageProps {
@@ -17,97 +15,100 @@ interface ExpertChatPageProps {
 }
 
 export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
-  const [users, setUsers] = useState<User[]>([])
-  const [selectedUser, setSelectedUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [waitingUsers, setWaitingUsers] = useState<WaitingUser[]>([])
+  const [activeConversation, setActiveConversation] = useState<WaitingUser | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
-  const [chatLoading, setChatLoading] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
   const [workStatus, setWorkStatus] = useState<"Active" | "Busy" | "Away">("Away")
-  const { token, user, isExpert, logout } = useAuth()
+  const { token, user, logout } = useAuth()
+
+  const myUserId: string = (() => {
+    try { return token ? JSON.parse(atob(token.split('.')[1])).userId : '' } catch { return '' }
+  })()
 
   useEffect(() => {
-    async function fetchUsers() {
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/users`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        })
-        if (response.ok) {
-          const data = await response.json()
-          setUsers(data)
+    if (!token) return
+
+    socketService.connect(token)
+
+    socketService.on('expert:waiting_list', (conversations: any[]) => {
+      setWaitingUsers(conversations.map((c: any) => ({
+        conversationId: c._id.toString(),
+        user: c.userId,
+      })))
+    })
+
+    socketService.on('expert:new_request', (data: any) => {
+      setWaitingUsers(prev => {
+        if (prev.find(w => w.conversationId === data.conversationId)) return prev
+        return [...prev, { conversationId: data.conversationId, user: data.user }]
+      })
+    })
+
+    socketService.on('conversation:started', (data: any) => {
+      setWaitingUsers(prev => {
+        const found = prev.find(w => w.conversationId === data.conversationId)
+        if (found) {
+          setActiveConversation(found)
+          setMessages([{
+            id: 'system-joined',
+            role: 'ai',
+            text: `You are now connected with ${found.user?.nickname || found.user?.email}.`,
+          }])
         }
-      } catch (error) {
-        console.error("Failed to fetch users:", error)
-      } finally {
-        setLoading(false)
-      }
+        return prev.filter(w => w.conversationId !== data.conversationId)
+      })
+    })
+
+    socketService.on('message:receive', (data: any) => {
+      if (data.senderId === myUserId) return
+      setMessages(prev => [...prev, {
+        id: `${data.conversationId}_${data.timestamp}`,
+        role: 'ai',
+        text: data.text,
+      }])
+    })
+
+    // Wait for authentication before joining the expert room
+    socketService.on('authenticated', (data: any) => {
+      if (data.success) socketService.connectAsExpert()
+    })
+
+    return () => {
+      socketService.off('authenticated')
+      socketService.off('expert:waiting_list')
+      socketService.off('expert:new_request')
+      socketService.off('conversation:started')
+      socketService.off('message:receive')
     }
-    fetchUsers()
   }, [token])
 
   useEffect(() => {
     async function fetchWorkStatus() {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/user/settings`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+        const res = await fetch(`${API_BASE_URL}/api/user/settings`, {
+          headers: { Authorization: `Bearer ${token}` },
         })
-        if (response.ok) {
-          const data = await response.json()
+        if (res.ok) {
+          const data = await res.json()
           setWorkStatus(data.workStatus)
         }
-      } catch (error) {
-        console.error("Failed to fetch work status:", error)
-      }
+      } catch {}
     }
     fetchWorkStatus()
   }, [token])
 
-  const handleSendMessage = async (query?: string) => {
-    const messageText = query || input
-    if (!messageText.trim() || !selectedUser) return
+  const handleAcceptUser = (waitingUser: WaitingUser) => {
+    socketService.acceptConversation(waitingUser.conversationId)
+  }
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: "user",
-      text: messageText,
-    }
-
-    setMessages((prev) => [...prev, userMessage])
+  const handleSendMessage = (query?: string) => {
+    const text = query || input
+    if (!text.trim() || !activeConversation) return
+    setMessages(prev => [...prev, { id: Date.now().toString(), role: 'user', text }])
     setInput("")
-    setChatLoading(true)
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          query: messageText,
-          userId: selectedUser.id,
-        }),
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        const aiMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          role: "ai",
-          text: data.response,
-        }
-        setMessages((prev) => [...prev, aiMessage])
-      }
-    } catch (error) {
-      console.error("Failed to send message:", error)
-    } finally {
-      setChatLoading(false)
-    }
+    socketService.sendMessage(activeConversation.conversationId, text)
   }
 
   return (
@@ -129,8 +130,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${
               workStatus === "Active" ? "bg-green-500" :
-              workStatus === "Busy" ? "bg-orange-500" :
-              "bg-gray-400"
+              workStatus === "Busy" ? "bg-orange-500" : "bg-gray-400"
             }`} />
             <span className={`text-sm font-medium ${
               workStatus === "Active" ? "text-green-600 dark:text-green-400" :
@@ -149,20 +149,13 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
           {showDropdown && (
             <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 py-1 z-50">
               <button
-                onClick={() => {
-                  setShowDropdown(false)
-                  onSettings?.()
-                }}
+                onClick={() => { setShowDropdown(false); onSettings?.() }}
                 className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               >
                 Settings
               </button>
               <button
-                onClick={() => {
-                  setShowDropdown(false)
-                  logout()
-                  window.location.href = "/"
-                }}
+                onClick={() => { setShowDropdown(false); logout(); window.location.href = "/" }}
                 className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
               >
                 Logout
@@ -172,64 +165,53 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
         </div>
       </header>
 
-      {/* Main Content - 2 Columns */}
+      {/* Main Content */}
       <div className="flex h-[calc(100vh-3.5rem)]">
-        {/* Left Column - User List */}
+        {/* Left Column — Waiting Users */}
         <div className="w-1/3 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-y-auto">
           <div className="p-4 border-b border-gray-200 dark:border-gray-800">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">Users</h2>
-            <p className="text-sm text-gray-600 dark:text-gray-400">Select a user to chat</p>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">Waiting</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Users requesting your help</p>
           </div>
-          {loading ? (
-            <div className="p-4 text-center">
-              <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-purple-600"></div>
-            </div>
-          ) : (
-            <div className="p-2">
-              {users.map((u) => (
+          <div className="p-2">
+            {waitingUsers.length === 0 ? (
+              <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-6">No requests yet</p>
+            ) : (
+              waitingUsers.map((w) => (
                 <button
-                  key={u.id}
-                  onClick={() => {
-                    setSelectedUser(u)
-                    setMessages([])
-                  }}
-                  className={`w-full text-left px-3 py-2 rounded-lg mb-1 transition-colors ${
-                    selectedUser?.id === u.id
-                      ? "bg-purple-100 dark:bg-purple-900/30 text-purple-900 dark:text-purple-100"
-                      : "hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300"
-                  }`}
+                  key={w.conversationId}
+                  onClick={() => handleAcceptUser(w)}
+                  className="w-full text-left px-3 py-3 rounded-lg mb-1 transition-colors hover:bg-purple-50 dark:hover:bg-purple-900/20 border border-transparent hover:border-purple-200 dark:hover:border-purple-800"
                 >
-                  <div className="font-medium text-sm">{u.nickname || u.email}</div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    {u.role}
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-sm text-gray-900 dark:text-gray-100 truncate">
+                        {w.user?.nickname || w.user?.email}
+                      </div>
+                      <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Waiting · tap to accept</div>
+                    </div>
                   </div>
                 </button>
-              ))}
-              {users.length === 0 && (
-                <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-                  No users found
-                </p>
-              )}
-            </div>
-          )}
+              ))
+            )}
+          </div>
         </div>
 
-        {/* Right Column - Chat */}
+        {/* Right Column — Chat */}
         <div className="flex-1 bg-gray-50 dark:bg-gray-950 p-4">
-          {selectedUser ? (
+          {activeConversation ? (
             <div className="h-full flex flex-col">
               <div className="mb-4 pb-4 border-b border-gray-200 dark:border-gray-800">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                  Chat with {selectedUser.nickname || selectedUser.email}
+                  {activeConversation.user?.nickname || activeConversation.user?.email}
                 </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {selectedUser.role}
-                </p>
+                <p className="text-sm text-green-600 dark:text-green-400">Connected</p>
               </div>
               <ChatPanel
                 messages={messages}
                 input={input}
-                loading={chatLoading}
+                loading={false}
                 symbol={null}
                 suggestions={[]}
                 onInputChange={setInput}
@@ -239,8 +221,8 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
             </div>
           ) : (
             <div className="h-full flex items-center justify-center">
-              <p className="text-gray-500 dark:text-gray-400">
-                Select a user from the left to start chatting
+              <p className="text-gray-400 dark:text-gray-500 text-sm">
+                Accept a request from the left to start chatting
               </p>
             </div>
           )}

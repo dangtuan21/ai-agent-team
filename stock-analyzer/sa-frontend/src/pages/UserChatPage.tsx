@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react"
 import { useTheme } from "../hooks/useTheme"
 import { useChatHistory } from "../hooks/useChatHistory"
 import { useAuth } from "../contexts/AuthContext"
+import { socketService } from "../services/socket.service"
 import ChatPanel from "../components/ChatPanel"
 import SymbolList from "../components/SymbolList"
 import SymbolDetail from "../components/SymbolDetail"
@@ -82,7 +83,11 @@ interface Props {
 
 export default function UserChatPage({ initialQuery, onLogin }: Props) {
   const { theme, toggle } = useTheme()
-  const { isAuthenticated, logout, user } = useAuth()
+  const { isAuthenticated, logout, user, token } = useAuth()
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
+  const myUserId: string = (() => {
+    try { return token ? JSON.parse(atob(token.split('.')[1])).userId : '' } catch { return '' }
+  })()
   const {
     currentSession,
     currentSessionId,
@@ -124,6 +129,39 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
     const id = requestAnimationFrame(() => setVisible(true))
     return () => cancelAnimationFrame(id)
   }, [])
+
+  // Socket: connect when authenticated, listen for expert chat events
+  useEffect(() => {
+    if (!isAuthenticated || !token) return
+
+    socketService.connect(token)
+
+    const onConversationStarted = (data: any) => {
+      setActiveConversationId(data.conversationId)
+      setMessages(prev => [...prev, {
+        id: `system-${Date.now()}`,
+        role: 'ai' as const,
+        text: 'Expert has joined. You can now chat.',
+      }])
+    }
+
+    const onMessageReceive = (data: any) => {
+      if (data.senderId === myUserId) return
+      setMessages(prev => [...prev, {
+        id: `msg-${data.timestamp || Date.now()}`,
+        role: 'ai' as const,
+        text: data.text,
+      }])
+    }
+
+    socketService.on('conversation:started', onConversationStarted)
+    socketService.on('message:receive', onMessageReceive)
+
+    return () => {
+      socketService.off('conversation:started', onConversationStarted)
+      socketService.off('message:receive', onMessageReceive)
+    }
+  }, [isAuthenticated, token])
 
   // Load current session messages on mount (only if no initialQuery)
   useEffect(() => {
@@ -210,12 +248,20 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
   function handleChatSend(query?: string) {
     const q = (query ?? chatInput).trim()
     if (!q || isLoading) return
-    
-    // Create a new session if none exists
+
+    // Expert chat mode: route via socket
+    if (activeConversationId) {
+      setMessages(prev => [...prev, { id: `u-${Date.now()}`, role: "user", text: q }])
+      setChatInput("")
+      socketService.sendMessage(activeConversationId, q)
+      return
+    }
+
+    // AI analysis mode
     if (!currentSessionId) {
       createSession()
     }
-    
+
     const aiId = `ai-${Date.now()}`
     const newMessages: Message[] = [
       ...messages,
@@ -224,11 +270,11 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
     ]
     setMessages(newMessages)
     setChatInput("")
-    
+
     if (currentSessionId) {
       updateSession(currentSessionId, newMessages)
     }
-    
+
     runAnalysis(q, aiId)
   }
 
