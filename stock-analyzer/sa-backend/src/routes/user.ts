@@ -23,17 +23,39 @@ export async function userRoutes(fastify: FastifyInstance) {
         userQuery.role = { $ne: Role.EXPERT };
       }
       
-      let users = await UserModel.find(userQuery).select('-password');
+      let users = await UserModel.find(userQuery).select('-password -password_hash');
       
-      // Filter by workStatus if provided (requires joining with UserSettings)
-      if (workStatus) {
-        const userEmails = users.map((u: any) => u.email);
-        const settings = await UserSettingsModel.find({
-          userEmail: { $in: userEmails },
-          workStatus
+      // Get UserSettings for all users to include pricingModes
+      const userEmails = users.map((u: any) => u.email);
+      const settingsMap = new Map();
+      if (userEmails.length > 0) {
+        const settings = await UserSettingsModel.find({ userEmail: { $in: userEmails } });
+        settings.forEach((s: any) => {
+          settingsMap.set(s.userEmail, {
+            pricingModes: s.pricingModes,
+            workStatus: s.workStatus,
+            nickname: s.nickname
+          });
         });
-        const activeEmails = new Set(settings.map((s: any) => s.userEmail));
-        users = users.filter((u: any) => activeEmails.has(u.email));
+      }
+      
+      // Merge user data with settings
+      users = users.map((u: any) => {
+        const userObj = u.toObject();
+        const settings = settingsMap.get(u.email);
+        if (settings) {
+          userObj.pricingModes = settings.pricingModes;
+          userObj.workStatus = settings.workStatus;
+          if (settings.nickname) {
+            userObj.nickname = settings.nickname;
+          }
+        }
+        return userObj;
+      });
+      
+      // Filter by workStatus if provided
+      if (workStatus) {
+        users = users.filter((u: any) => u.workStatus === workStatus);
       }
       
       return reply.send(users);

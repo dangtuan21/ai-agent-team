@@ -99,20 +99,6 @@ export default function Register({ onRegister, onLogin }: RegisterProps) {
               />
             </div>
             <div>
-              <label htmlFor="nickname" className="sr-only">
-                {role === "expert" ? "Nick name (Required)" : "Nick name (Optional)"}
-              </label>
-              <input
-                id="nickname"
-                name="nickname"
-                type="text"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                placeholder={role === "expert" ? "Nick name (Required)" : "Nick name (Optional)"}
-              />
-            </div>
-            <div>
               <label htmlFor="confirmPassword" className="sr-only">
                 Confirm Password
               </label>
@@ -125,6 +111,20 @@ export default function Register({ onRegister, onLogin }: RegisterProps) {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                 placeholder="Confirm Password"
+              />
+            </div>
+            <div>
+              <label htmlFor="nickname" className="sr-only">
+                {role === "expert" ? "Nick name (Required)" : "Nick name (Optional)"}
+              </label>
+              <input
+                id="nickname"
+                name="nickname"
+                type="text"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                placeholder={role === "expert" ? "Nick name (Required)" : "Nick name (Optional)"}
               />
             </div>
             <div>

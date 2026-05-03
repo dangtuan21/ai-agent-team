@@ -64,8 +64,7 @@ This system consists of:
 **Container name conflict error:**
 If you see "Conflict. The container name is already in use", remove existing containers:
 ```bash
-docker-compose down
-docker-compose up --build
+docker-compose down && docker-compose up --build
 ```
 
 **Port already in use:**
