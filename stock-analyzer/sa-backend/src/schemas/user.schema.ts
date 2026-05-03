@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { User, Role } from '../types';
 
-const UserSchema = new Schema<User & Document>({
+const UserSchema = new Schema({
   email: {
     type: String,
     required: true,
@@ -11,7 +11,11 @@ const UserSchema = new Schema<User & Document>({
   },
   password: {
     type: String,
-    required: true
+    required: false
+  },
+  password_hash: {
+    type: String,
+    required: false
   },
   role: {
     type: String,

@@ -94,16 +94,14 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
     setLoading(true)
     setError("")
     try {
-      const response = await fetch(`${API_BASE_URL}/api/usersetting/all`, {
+      const response = await fetch(`${API_BASE_URL}/api/users?role=expert&workStatus=Active`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       })
       if (response.ok) {
         const data = await response.json()
-        // Filter for Active status only
-        const activeExperts = data.filter((e: ExpertStatus) => e.workStatus === "Active")
-        setExperts(activeExperts)
+        setExperts(data)
       } else {
         setError("Failed to load active experts")
       }
