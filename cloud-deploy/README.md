@@ -28,8 +28,9 @@ After deployment, you must open the required ports in the Lightsail console:
 
 1. Go to Lightsail console → your instance → Networking tab
 2. Under "Firewall", add rules for:
+   - **TCP: 3040** (Stock Analyzer Backend)
+   - **TCP: 7040** (Stock Analyzer AI Service)
    - **TCP: 4040** (Agent Monitor Backend)
-   - **TCP: 5040** (Stock Analyzer Backend)
    - **TCP: 6040** (Stock Analyzer Frontend)
    - **TCP: 8040** (Agent Monitor Frontend)
 3. Set source to "All" (0.0.0.0/0)
@@ -38,7 +39,8 @@ After deployment, you must open the required ports in the Lightsail console:
 ### 3. Access Services
 
 - Stock Analyzer Frontend: http://<server-ip>:6040
-- Stock Analyzer Backend: http://<server-ip>:5040/docs
+- Stock Analyzer Backend: http://<server-ip>:3040/docs
+- Stock Analyzer AI: http://<server-ip>:7040/docs
 - Agent Monitor Frontend: http://<server-ip>:8040
 - Agent Monitor Backend: http://<server-ip>:4040
 
@@ -54,12 +56,13 @@ The `deploy-lightsail.sh` script automates the deployment process:
 
 ## Docker Compose
 
-The `docker-compose.yml` file defines 4 services:
+The `docker-compose.yml` file defines 5 services:
 
 | Service | Port | Description |
 |---------|------|-------------|
+| sa-backend | 3040 | Stock Analyzer Node.js backend (Fastify) |
+| sa-ai | 7040 | Stock Analyzer Python backend (FastAPI) |
 | sa-frontend | 6040 | Stock Analyzer React frontend (nginx) |
-| sa-ai | 5040 | Stock Analyzer Python backend (FastAPI) |
 | am-frontend | 8040 | Agent Monitor React frontend (nginx) |
 | am-backend | 4040 | Agent Monitor Node.js backend (Express) |
 
@@ -68,6 +71,12 @@ All services run on the `agentic-network` Docker network and share a volume for 
 ## Environment Variables
 
 Required environment variables are in the `.env` files:
+
+- `stock-analyzer/sa-backend/.env`:
+  - `PORT` - Default: 3040
+  - `MONGO_URI` - MongoDB connection string
+  - `JWT_SECRET` - JWT secret for authentication
+  - `SA_AI_URL` - URL to sa-ai service (http://sa-ai:7040)
 
 - `stock-analyzer/sa-ai/.env`:
   - `OPENROUTER_API_KEY` - Required for LLM API calls
@@ -114,12 +123,18 @@ ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose up --b
 ├─────────────────────────────────────────────────────────┤
 │                                                          │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐    │
-│  │ sa-frontend │  │   sa-ai     │  │am-frontend  │    │
-│  │   (nginx)   │  │  (FastAPI)  │  │   (nginx)   │    │
-│  │    :6040    │  │    :5040    │  │    :8040    │    │
+│  │ sa-frontend │  │   sa-backend│  │am-frontend  │    │
+│  │   (nginx)   │  │  (Fastify)  │  │   (nginx)   │    │
+│  │    :6040    │  │    :3040    │  │    :8040    │    │
 │  └─────────────┘  └─────────────┘  └─────────────┘    │
 │         │                │                │           │
 │         └────────────────┼────────────────┘           │
+│                          │                              │
+│                   ┌─────────────┐                      │
+│                   │   sa-ai     │                      │
+│                   │  (FastAPI)  │                      │
+│                   │    :7040    │                      │
+│                   └─────────────┘                      │
 │                          │                              │
 │                   ┌─────────────┐                      │
 │                   │am-backend   │                      │

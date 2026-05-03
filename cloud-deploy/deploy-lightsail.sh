@@ -45,10 +45,17 @@ EOF
 
 # Step 2: Create project directory structure
 echo "==> Step 2: Creating directory structure..."
-ssh -i "$KEY" "$SERVER" "mkdir -p /home/admin/stock-analyzer/sa-ai /home/admin/stock-analyzer/sa-frontend /home/admin/agent-monitor/am-backend /home/admin/agent-monitor/am-frontend"
+ssh -i "$KEY" "$SERVER" "mkdir -p /home/admin/stock-analyzer/sa-backend /home/admin/stock-analyzer/sa-ai /home/admin/stock-analyzer/sa-frontend /home/admin/agent-monitor/am-backend /home/admin/agent-monitor/am-frontend"
 
 # Step 3: Copy source code
 echo "==> Step 3: Copying source code..."
+
+# sa-backend
+rsync -az --delete \
+  --exclude node_modules --exclude dist --exclude .env \
+  -e "ssh -i $KEY -o StrictHostKeyChecking=no" \
+  "$PROJECT_DIR/stock-analyzer/sa-backend/" "$SERVER:/home/admin/stock-analyzer/sa-backend/"
+scp -i "$KEY" -o StrictHostKeyChecking=no "$PROJECT_DIR/stock-analyzer/sa-backend/.env" "$SERVER:/home/admin/stock-analyzer/sa-backend/.env"
 
 # sa-ai backend
 rsync -az --delete \
@@ -97,7 +104,8 @@ echo "==> Deployment complete!"
 echo ""
 echo "Access your services:"
 echo "  Stock Analyzer Frontend: http://$SERVER_IP:6040"
-echo "  Stock Analyzer Backend:  http://$SERVER_IP:5040/docs"
+echo "  Stock Analyzer Backend:  http://$SERVER_IP:3040/docs"
+echo "  Stock Analyzer AI:      http://$SERVER_IP:7040/docs"
 echo "  Agent Monitor Frontend:  http://$SERVER_IP:8040"
 echo "  Agent Monitor Backend:   http://$SERVER_IP:4040"
 echo ""
