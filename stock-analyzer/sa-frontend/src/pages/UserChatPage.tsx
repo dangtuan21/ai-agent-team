@@ -85,9 +85,7 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
   const { theme, toggle } = useTheme()
   const { isAuthenticated, logout, user, token } = useAuth()
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
-  const myUserId: string = (() => {
-    try { return token ? JSON.parse(atob(token.split('.')[1])).userId : '' } catch { return '' }
-  })()
+  const myUserId = user?.id || ''
   const {
     currentSession,
     currentSessionId,
@@ -146,10 +144,9 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
     }
 
     const onMessageReceive = (data: any) => {
-      if (data.senderId === myUserId) return
       setMessages(prev => [...prev, {
         id: `msg-${data.timestamp || Date.now()}`,
-        role: 'ai' as const,
+        role: data.senderId === myUserId ? 'user' : 'ai',
         text: data.text,
       }])
     }
@@ -249,9 +246,8 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
     const q = (query ?? chatInput).trim()
     if (!q || isLoading) return
 
-    // Expert chat mode: route via socket
+    // Expert chat mode: route via socket (rely on server echo for display)
     if (activeConversationId) {
-      setMessages(prev => [...prev, { id: `u-${Date.now()}`, role: "user", text: q }])
       setChatInput("")
       socketService.sendMessage(activeConversationId, q)
       return
