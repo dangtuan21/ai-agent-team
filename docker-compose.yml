@@ -1,5 +1,19 @@
 services:
 
+  sa-backend:
+    build:
+      context: ./stock-analyzer/sa-backend
+    container_name: sa-backend
+    ports:
+      - "3040:3040"
+    env_file: ./stock-analyzer/sa-backend/.env
+    environment:
+      SA_AI_URL: http://sa-ai:5040
+    depends_on:
+      - sa-ai
+    networks:
+      - stock-network
+
   sa-frontend:
     build:
       context: ./stock-analyzer/sa-frontend
