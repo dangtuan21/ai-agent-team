@@ -16,7 +16,7 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
 
   const fetchSettings = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/expert/settings`, {
+      const response = await fetch(`${API_BASE_URL}/api/user/settings`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -69,13 +69,17 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
   const handleSave = async () => {
     setSaving(true)
     try {
-      const res = await fetch(`${API_BASE_URL}/api/expert/settings`, {
+      const res = await fetch(`${API_BASE_URL}/api/usersetting/settings`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ nickname, workStatus, pricingModes: priceRates }),
+        body: JSON.stringify({
+          nickname,
+          workStatus,
+          pricingModes: priceRates,
+        }),
       })
       if (!res.ok) {
         const error = await res.json()

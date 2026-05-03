@@ -6,7 +6,8 @@ import dotenv from 'dotenv';
 import dbPlugin from './plugins/db';
 import authPlugin from './plugins/auth';
 import { authRoutes } from './routes/auth';
-import { expertRoutes } from './routes/expert';
+import { userRoutes } from './routes/user';
+import { userSettingRoutes } from './routes/userSetting';
 import { aiRoutes } from './routes/ai';
 
 dotenv.config();
@@ -52,7 +53,8 @@ fastify.register(swaggerUi, {
 
 // Register routes
 fastify.register(authRoutes);
-fastify.register(expertRoutes);
+fastify.register(userRoutes);
+fastify.register(userSettingRoutes);
 fastify.register(aiRoutes);
 
 // Health check

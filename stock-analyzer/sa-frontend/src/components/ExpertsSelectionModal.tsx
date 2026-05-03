@@ -94,7 +94,7 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
     setLoading(true)
     setError("")
     try {
-      const response = await fetch(`${API_BASE_URL}/api/expert/all`, {
+      const response = await fetch(`${API_BASE_URL}/api/usersetting/all`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
