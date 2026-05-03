@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react"
 import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
+import { WorkStatus } from "../types"
 
 interface ExpertSettingsPageProps {
   onBack?: () => void
 }
 
 export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) {
-  const [workStatus, setWorkStatus] = useState<"Active" | "Busy" | "Away">("Away")
+  const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const [priceRates, setPriceRates] = useState<Record<string, any>>({})
   const [nickname, setNickname] = useState("")
   const [saving, setSaving] = useState(false)
@@ -24,7 +25,7 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
       if (response.ok) {
         const data = await response.json()
         setNickname(data.nickname || "")
-        setWorkStatus(data.workStatus || "Away")
+        setWorkStatus((data.workStatus as WorkStatus) || WorkStatus.Away)
         setPriceRates(data.pricingModes || {})
       }
     } catch (error) {
@@ -136,13 +137,13 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
         <div className="flex items-center gap-3 relative">
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${
-              workStatus === "Active" ? "bg-green-500" :
-              workStatus === "Busy" ? "bg-orange-500" :
+              workStatus === WorkStatus.Active ? "bg-green-500" :
+              workStatus === WorkStatus.Busy ? "bg-orange-500" :
               "bg-gray-400"
             }`} />
             <span className={`text-sm font-medium ${
-              workStatus === "Active" ? "text-green-600 dark:text-green-400" :
-              workStatus === "Busy" ? "text-orange-600 dark:text-orange-400" :
+              workStatus === WorkStatus.Active ? "text-green-600 dark:text-green-400" :
+              workStatus === WorkStatus.Busy ? "text-orange-600 dark:text-orange-400" :
               "text-gray-500 dark:text-gray-400"
             }`}>
               {workStatus}
@@ -189,9 +190,9 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Work Status</h3>
           <div className="flex gap-4">
             <button
-              onClick={() => setWorkStatus("Active")}
+              onClick={() => setWorkStatus(WorkStatus.Active)}
               className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                workStatus === "Active"
+                workStatus === WorkStatus.Active
                   ? "bg-green-600 text-white cursor-default"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-green-100 dark:hover:bg-green-900/30"
               }`}
@@ -199,9 +200,9 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
               Active
             </button>
             <button
-              onClick={() => setWorkStatus("Busy")}
+              onClick={() => setWorkStatus(WorkStatus.Busy)}
               className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                workStatus === "Busy"
+                workStatus === WorkStatus.Busy
                   ? "bg-orange-600 text-white cursor-default"
                   : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-orange-100 dark:hover:bg-orange-900/30"
               }`}
@@ -210,7 +211,7 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
             </button>
           </div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-            {workStatus === "Away" ? "You are currently Away (set automatically on logout)" : ""}
+            {workStatus === WorkStatus.Away ? "You are currently Away (set automatically on logout)" : ""}
           </p>
         </div>
 

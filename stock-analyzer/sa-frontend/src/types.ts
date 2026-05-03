@@ -1,3 +1,9 @@
+export enum WorkStatus {
+  Active = 'Active',
+  Busy = 'Busy',
+  Away = 'Away'
+}
+
 export type Message = {
   id: string
   role: "user" | "ai"

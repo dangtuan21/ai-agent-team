@@ -4,6 +4,7 @@ import { API_BASE_URL } from "../config"
 import { socketService } from "../services/socket.service"
 import ChatPanel from "../components/ChatPanel"
 import type { Message } from "../types"
+import { WorkStatus } from "../types"
 
 interface WaitingUser {
   conversationId: string
@@ -20,7 +21,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
   const [showDropdown, setShowDropdown] = useState(false)
-  const [workStatus, setWorkStatus] = useState<"Active" | "Busy" | "Away">("Away")
+  const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const { token, user, logout } = useAuth()
 
   const myUserId: string = (() => {
@@ -51,7 +52,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
         const found = prev.find(w => w.conversationId === data.conversationId)
         if (found) {
           setActiveConversation(found)
-          setWorkStatus('Busy')
+          setWorkStatus(WorkStatus.Busy)
           setMessages([{
             id: 'system-joined',
             role: 'ai',
@@ -93,7 +94,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
         })
         if (res.ok) {
           const data = await res.json()
-          setWorkStatus(data.workStatus)
+          setWorkStatus(data.workStatus as WorkStatus)
         }
       } catch {}
     }
@@ -109,7 +110,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
     socketService.endConversation(activeConversation.conversationId)
     setActiveConversation(null)
     setMessages([])
-    setWorkStatus('Active')
+    setWorkStatus(WorkStatus.Active)
   }
 
   const handleSendMessage = (query?: string) => {
@@ -138,12 +139,12 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
         <div className="flex items-center gap-3 relative">
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${
-              workStatus === "Active" ? "bg-green-500" :
-              workStatus === "Busy" ? "bg-orange-500" : "bg-gray-400"
+              workStatus === WorkStatus.Active ? "bg-green-500" :
+              workStatus === WorkStatus.Busy ? "bg-orange-500" : "bg-gray-400"
             }`} />
             <span className={`text-sm font-medium ${
-              workStatus === "Active" ? "text-green-600 dark:text-green-400" :
-              workStatus === "Busy" ? "text-orange-600 dark:text-orange-400" :
+              workStatus === WorkStatus.Active ? "text-green-600 dark:text-green-400" :
+              workStatus === WorkStatus.Busy ? "text-orange-600 dark:text-orange-400" :
               "text-gray-500 dark:text-gray-400"
             }`}>
               {workStatus}
