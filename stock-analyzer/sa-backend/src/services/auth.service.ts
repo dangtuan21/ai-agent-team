@@ -1,5 +1,6 @@
 import { UserModel } from '../schemas/user.schema';
 import { WorkModel } from '../schemas/work.schema';
+import { UserSettingsModel } from '../schemas/user-settings.schema';
 import { RegisterDto, LoginDto, User, Role } from '../types';
 import { hashPassword, verifyPassword } from '../utils/password';
 
@@ -48,19 +49,27 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<{ user: User; token: string }> {
-    const user = await UserModel.findOne({ email: dto.email }) as User;
+    const user = await UserModel.findOne({ email: dto.email }).select('-password') as User;
     if (!user) {
       throw new Error('Invalid credentials');
     }
 
-    const isValid = await verifyPassword(dto.password, user.password);
+    // Verify password (need to fetch with password field)
+    const userWithPassword = await UserModel.findOne({ email: dto.email }) as User;
+    const isValid = await verifyPassword(dto.password, userWithPassword.password);
     if (!isValid) {
       throw new Error('Invalid credentials');
     }
 
-    // Set work status to Active for experts on login
+    // For experts, get the nickname from UserSettings
     if (user.role === Role.EXPERT) {
-      await WorkModel.findOneAndUpdate(
+      const settings = await UserSettingsModel.findOne({ userEmail: user.email });
+      if (settings && settings.nickname) {
+        user.nickname = settings.nickname;
+      }
+
+      // Set work status to Active for experts on login
+      await UserSettingsModel.findOneAndUpdate(
         { userEmail: user.email },
         { workStatus: 'Active', updatedAt: new Date() }
       );
@@ -71,10 +80,19 @@ export class AuthService {
   }
 
   async getMe(email: string): Promise<User> {
-    const user = await UserModel.findOne({ email }) as User;
+    const user = await UserModel.findOne({ email }).select('-password') as User;
     if (!user) {
       throw new Error('User not found');
     }
+
+    // For experts, get the nickname from UserSettings
+    if (user.role === Role.EXPERT) {
+      const settings = await UserSettingsModel.findOne({ userEmail: email });
+      if (settings && settings.nickname) {
+        user.nickname = settings.nickname;
+      }
+    }
+
     return user;
   }
 
