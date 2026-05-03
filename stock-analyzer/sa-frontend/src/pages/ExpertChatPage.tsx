@@ -176,41 +176,9 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
       </header>
 
       {/* Main Content */}
-      <div className="flex h-[calc(100vh-3.5rem)]">
-        {/* Left Column — Waiting Users */}
-        <div className="w-1/3 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-y-auto">
-          <div className="p-4 border-b border-gray-200 dark:border-gray-800">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">Waiting</h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">Users requesting your help</p>
-          </div>
-          <div className="p-2">
-            {waitingUsers.length === 0 ? (
-              <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-6">No requests yet</p>
-            ) : (
-              waitingUsers.map((w) => (
-                <button
-                  key={w.conversationId}
-                  onClick={() => handleAcceptUser(w)}
-                  className="w-full text-left px-3 py-3 rounded-lg mb-1 transition-colors hover:bg-purple-50 dark:hover:bg-purple-900/20 border border-transparent hover:border-purple-200 dark:hover:border-purple-800"
-                >
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm text-gray-900 dark:text-gray-100 truncate">
-                        {w.user?.nickname || w.user?.email}
-                      </div>
-                      <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Waiting · tap to accept</div>
-                    </div>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Right Column — Chat */}
-        <div className="flex-1 bg-gray-50 dark:bg-gray-950 p-4">
-          {activeConversation ? (
+      <div className="h-[calc(100vh-3.5rem)]">
+        {activeConversation ? (
+          <div className="h-full bg-gray-50 dark:bg-gray-950 p-4">
             <div className="h-full flex flex-col">
               <div className="mb-4 pb-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
                 <div>
@@ -237,14 +205,38 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
                 isAuthenticated={true}
               />
             </div>
-          ) : (
-            <div className="h-full flex items-center justify-center">
-              <p className="text-gray-400 dark:text-gray-500 text-sm">
-                Accept a request from the left to start chatting
-              </p>
+          </div>
+        ) : (
+          <div className="h-full bg-white dark:bg-gray-900 overflow-y-auto">
+            <div className="p-4 border-b border-gray-200 dark:border-gray-800">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">Waiting</h2>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Users requesting your help</p>
             </div>
-          )}
-        </div>
+            <div className="p-2">
+              {waitingUsers.length === 0 ? (
+                <p className="text-sm text-gray-400 dark:text-gray-500 text-center py-6">No requests yet</p>
+              ) : (
+                waitingUsers.map((w) => (
+                  <button
+                    key={w.conversationId}
+                    onClick={() => handleAcceptUser(w)}
+                    className="w-full text-left px-3 py-3 rounded-lg mb-1 transition-colors hover:bg-purple-50 dark:hover:bg-purple-900/20 border border-transparent hover:border-purple-200 dark:hover:border-purple-800"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm text-gray-900 dark:text-gray-100 truncate">
+                          {w.user?.nickname || w.user?.email}
+                        </div>
+                        <div className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">Waiting · tap to accept</div>
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
