@@ -97,8 +97,8 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
 
   const handleLogout = () => {
     logout()
-    // Clear chat sessions when logging out
     clearAllSessions()
+    window.location.href = "/"
   }
   
   const [messages, setMessages] = useState<Message[]>([])
