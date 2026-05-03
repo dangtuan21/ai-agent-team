@@ -7,7 +7,10 @@ interface ExpertStatus {
   nickname: string | null
   workStatus: string
   updatedAt: string
-  pricingModes: Record<string, any>[]
+  pricingModes: {
+    freeMode?: { enabled: boolean }
+    hourlyRateMode?: { enabled: boolean; value?: number }
+  }
 }
 
 interface Props {
@@ -36,26 +39,25 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
   }, [isOpen])
 
   const getPriceDisplay = (expert: ExpertStatus): string => {
-    if (expert.pricingModes.length === 0) return "Contact for pricing"
+    const modes = expert.pricingModes
+    const hasFree = modes.freeMode?.enabled === true
+    const hourlyMode = modes.hourlyRateMode
     
-    const hasFree = expert.pricingModes.some(m => "freeMode" in m && m.freeMode === true)
-    const hourlyMode = expert.pricingModes.find(m => "hourlyRateMode" in m)
-    
-    if (hasFree && hourlyMode) {
-      return `Free or $${hourlyMode.hourlyRateMode}/hr`
+    if (hasFree && hourlyMode?.enabled) {
+      return `Free or $${hourlyMode.value}/hr`
     } else if (hasFree) {
       return "Free"
-    } else if (hourlyMode) {
-      return `$${hourlyMode.hourlyRateMode}/hr`
+    } else if (hourlyMode?.enabled) {
+      return `$${hourlyMode.value}/hr`
     }
-    return "Contact for pricing"
+    return "Not set"
   }
 
-  const getPricingModeLabel = (mode: Record<string, any>): string => {
-    if ("freeMode" in mode && mode.freeMode === true) {
+  const getPricingModeLabel = (modeKey: string, modeData: any): string => {
+    if (modeKey === "freeMode") {
       return "Free"
-    } else if ("hourlyRateMode" in mode) {
-      return `$${mode.hourlyRateMode}/hr`
+    } else if (modeKey === "hourlyRateMode") {
+      return `$${modeData.value}/hr`
     }
     return "Custom"
   }
@@ -63,10 +65,11 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
   const handleExpertClick = (expert: ExpertStatus) => {
     setSelectedExpert(expert)
     setExpandedExpert(expert.userEmail)
-    // Default to free mode if available, otherwise first mode or null
-    if (expert.pricingModes.length > 0) {
-      const freeMode = expert.pricingModes.find(m => "freeMode" in m && m.freeMode === true)
-      setSelectedPricingMode(freeMode || expert.pricingModes[0])
+    // Default to free mode if available, otherwise hourly mode or null
+    if (expert.pricingModes.freeMode?.enabled) {
+      setSelectedPricingMode({ freeMode: true })
+    } else if (expert.pricingModes.hourlyRateMode?.enabled) {
+      setSelectedPricingMode({ hourlyRateMode: expert.pricingModes.hourlyRateMode.value })
     } else {
       setSelectedPricingMode(null)
     }
@@ -170,29 +173,45 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
                 </button>
                 {expandedExpert === expert.userEmail && (
                   <div className="px-4 py-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
-                    {expert.pricingModes.length > 0 ? (
+                    {expert.pricingModes.freeMode?.enabled || expert.pricingModes.hourlyRateMode?.enabled ? (
                       <div className="flex gap-4">
-                        {expert.pricingModes.map((mode, index) => (
+                        {expert.pricingModes.freeMode?.enabled && (
                           <label
-                            key={index}
                             className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
                           >
                             <input
                               type="radio"
                               name={`pricing-${expert.userEmail}`}
-                              value={index}
-                              checked={selectedPricingMode === mode}
-                              onChange={() => handlePricingModeSelect(mode)}
+                              value="freeMode"
+                              checked={selectedPricingMode?.freeMode === true}
+                              onChange={() => handlePricingModeSelect({ freeMode: true })}
                               className="w-4 h-4 text-purple-600 focus:ring-purple-500"
                             />
                             <span className="text-sm text-gray-700 dark:text-gray-300">
-                              {getPricingModeLabel(mode)}
+                              {getPricingModeLabel("freeMode", expert.pricingModes.freeMode)}
                             </span>
                           </label>
-                        ))}
+                        )}
+                        {expert.pricingModes.hourlyRateMode?.enabled && (
+                          <label
+                            className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
+                          >
+                            <input
+                              type="radio"
+                              name={`pricing-${expert.userEmail}`}
+                              value="hourlyRateMode"
+                              checked={selectedPricingMode?.hourlyRateMode === expert.pricingModes.hourlyRateMode?.value}
+                              onChange={() => handlePricingModeSelect({ hourlyRateMode: expert.pricingModes.hourlyRateMode?.value })}
+                              className="w-4 h-4 text-purple-600 focus:ring-purple-500"
+                            />
+                            <span className="text-sm text-gray-700 dark:text-gray-300">
+                              {getPricingModeLabel("hourlyRateMode", expert.pricingModes.hourlyRateMode)}
+                            </span>
+                          </label>
+                        )}
                       </div>
                     ) : (
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Contact for pricing</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">Pricing not set</p>
                     )}
                   </div>
                 )}

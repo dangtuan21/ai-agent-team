@@ -51,7 +51,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
   useEffect(() => {
     async function fetchWorkStatus() {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/expert/workstatus`, {
+        const response = await fetch(`${API_BASE_URL}/api/expert/settings`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },

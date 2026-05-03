@@ -8,64 +8,49 @@ interface ExpertSettingsPageProps {
 
 export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) {
   const [workStatus, setWorkStatus] = useState<"Active" | "Busy" | "Away">("Away")
-  const [priceRates, setPriceRates] = useState<Record<string, any>[]>([])
+  const [priceRates, setPriceRates] = useState<Record<string, any>>({})
   const [nickname, setNickname] = useState("")
   const [saving, setSaving] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
   const { token, user, refreshUser, logout } = useAuth()
 
-  const fetchWorkStatus = async () => {
+  const fetchSettings = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/expert/workstatus`, {
+      const response = await fetch(`${API_BASE_URL}/api/expert/settings`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       })
       if (response.ok) {
         const data = await response.json()
-        setWorkStatus(data.workStatus)
+        setNickname(data.nickname || "")
+        setWorkStatus(data.workStatus || "Away")
+        setPriceRates(data.pricingModes || {})
       }
     } catch (error) {
-      console.error("Failed to fetch work status:", error)
-    }
-  }
-
-  const fetchPriceRates = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/expert/pricerates`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setPriceRates(data.pricingModes || [])
-      }
-    } catch (error) {
-      console.error("Failed to fetch price rates:", error)
+      console.error("Failed to fetch settings:", error)
     }
   }
 
   const isModeEnabled = (mode: string): boolean => {
-    return priceRates.some(m => mode in m && m[mode] === true || mode in m && typeof m[mode] === "number")
+    return priceRates[mode]?.enabled === true
   }
 
   const getHourlyRate = (): number => {
-    const hourlyMode = priceRates.find(m => "hourlyRateMode" in m)
-    return hourlyMode?.hourlyRateMode || 50
+    return priceRates.hourlyRateMode?.value || 50
   }
 
   const toggleMode = (mode: string) => {
-    let newPricingModes = [...priceRates]
-    const existingIndex = newPricingModes.findIndex(m => mode in m)
-
-    if (existingIndex >= 0) {
-      newPricingModes.splice(existingIndex, 1)
-    } else {
-      if (mode === "freeMode") {
-        newPricingModes.push({ freeMode: true })
-      } else if (mode === "hourlyRateMode") {
-        newPricingModes.push({ hourlyRateMode: getHourlyRate() })
+    const newPricingModes = { ...priceRates }
+    
+    if (mode === "freeMode") {
+      newPricingModes.freeMode = {
+        enabled: !isModeEnabled("freeMode")
+      }
+    } else if (mode === "hourlyRateMode") {
+      newPricingModes.hourlyRateMode = {
+        enabled: !isModeEnabled("hourlyRateMode"),
+        value: getHourlyRate()
       }
     }
 
@@ -73,59 +58,29 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
   }
 
   const updateHourlyRate = (rate: number) => {
-    let newPricingModes = [...priceRates]
-    const existingIndex = newPricingModes.findIndex(m => "hourlyRateMode" in m)
-
-    if (existingIndex >= 0) {
-      newPricingModes[existingIndex] = { hourlyRateMode: rate }
-    } else {
-      newPricingModes.push({ hourlyRateMode: rate })
+    const newPricingModes = { ...priceRates }
+    newPricingModes.hourlyRateMode = {
+      enabled: true,
+      value: rate
     }
-
     setPriceRates(newPricingModes)
   }
 
   const handleSave = async () => {
     setSaving(true)
     try {
-      const nicknameRes = await fetch(`${API_BASE_URL}/api/auth/nickname`, {
+      const res = await fetch(`${API_BASE_URL}/api/expert/settings`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ nickname }),
+        body: JSON.stringify({ nickname, workStatus, pricingModes: priceRates }),
       })
-      if (!nicknameRes.ok) {
-        const error = await nicknameRes.json()
-        console.error("Failed to save nickname:", error)
-        alert("Failed to save nickname")
-        return
-      }
-
-      const statusRes = await fetch(`${API_BASE_URL}/api/expert/workstatus`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ workStatus }),
-      })
-      if (!statusRes.ok) {
-        console.error("Failed to save work status")
-        return
-      }
-
-      const priceRes = await fetch(`${API_BASE_URL}/api/expert/pricerates`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ pricingModes: priceRates }),
-      })
-      if (!priceRes.ok) {
-        console.error("Failed to save price rates")
+      if (!res.ok) {
+        const error = await res.json()
+        console.error("Failed to save settings:", error)
+        alert("Failed to save settings")
         return
       }
 
@@ -150,35 +105,7 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
   }
 
   useEffect(() => {
-    async function fetchData() {
-      try {
-        const [statusRes, priceRatesRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/expert/workstatus`, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }),
-          fetch(`${API_BASE_URL}/api/expert/pricerates`, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }),
-        ])
-
-        if (statusRes.ok) {
-          const data = await statusRes.json()
-          setWorkStatus(data.workStatus)
-        }
-
-        if (priceRatesRes.ok) {
-          const data = await priceRatesRes.json()
-          setPriceRates(data.pricingModes || [])
-        }
-      } catch (error) {
-        console.error("Failed to fetch expert data:", error)
-      }
-    }
-    fetchData()
+    fetchSettings()
   }, [token])
 
   useEffect(() => {
