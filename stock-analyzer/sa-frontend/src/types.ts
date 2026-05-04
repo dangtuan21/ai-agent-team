@@ -4,9 +4,15 @@ export enum WorkStatus {
   Away = 'Away'
 }
 
+export enum ChatterType {
+  User = 'user',
+  AI = 'ai',
+  Expert = 'expert'
+}
+
 export type Message = {
   id: string
-  role: "user" | "ai"
+  chatterType: ChatterType
   text: string
   loading?: boolean
 }

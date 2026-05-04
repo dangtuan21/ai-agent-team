@@ -4,7 +4,7 @@ import { API_BASE_URL } from "../config"
 import { socketService } from "../services/socket.service"
 import ChatPanel from "../components/ChatPanel"
 import type { Message } from "../types"
-import { WorkStatus } from "../types"
+import { WorkStatus, ChatterType } from "../types"
 
 interface WaitingUser {
   conversationId: string
@@ -55,7 +55,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
           setWorkStatus(WorkStatus.Busy)
           setMessages([{
             id: 'system-joined',
-            role: 'ai',
+            chatterType: ChatterType.Expert,
             text: `You are now connected with ${found.user?.nickname || found.user?.email}.`,
           }])
         }
@@ -67,7 +67,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
       if (data.senderId === myUserId) return
       setMessages(prev => [...prev, {
         id: `${data.conversationId}_${data.timestamp}`,
-        role: 'ai',
+        chatterType: ChatterType.Expert,
         text: data.text,
       }])
     })
@@ -116,7 +116,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
   const handleSendMessage = (query?: string) => {
     const text = query || input
     if (!text.trim() || !activeConversation) return
-    setMessages(prev => [...prev, { id: Date.now().toString(), role: 'user', text }])
+    setMessages(prev => [...prev, { id: Date.now().toString(), chatterType: ChatterType.User, text }])
     setInput("")
     socketService.sendMessage(activeConversation.conversationId, text)
   }

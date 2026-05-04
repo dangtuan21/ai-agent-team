@@ -9,6 +9,7 @@ import SymbolDetail from "../components/SymbolDetail"
 import SymbolTabs from "../components/SymbolTabs"
 import BottomToolbar from "../components/BottomToolbar"
 import type { Message, Analysis, Candle } from "../types"
+import { ChatterType } from "../types"
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ""
 const MIN_W = 160
@@ -138,7 +139,7 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
       setActiveConversationId(data.conversationId)
       setMessages(prev => [...prev, {
         id: `system-${Date.now()}`,
-        role: 'ai' as const,
+        chatterType: ChatterType.Expert,
         text: 'Expert has joined. You can now chat.',
       }])
     }
@@ -146,7 +147,7 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
     const onMessageReceive = (data: any) => {
       setMessages(prev => [...prev, {
         id: `msg-${data.timestamp || Date.now()}`,
-        role: data.senderId === myUserId ? 'user' : 'ai',
+        chatterType: data.senderId === myUserId ? ChatterType.User : ChatterType.Expert,
         text: data.text,
       }])
     }
@@ -261,8 +262,8 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
     const aiId = `ai-${Date.now()}`
     const newMessages: Message[] = [
       ...messages,
-      { id: `u-${Date.now()}`, role: "user", text: q },
-      { id: aiId, role: "ai", text: "Analyzing...", loading: true },
+      { id: `u-${Date.now()}`, chatterType: ChatterType.User, text: q },
+      { id: aiId, chatterType: ChatterType.AI, text: "Analyzing...", loading: true },
     ]
     setMessages(newMessages)
     setChatInput("")
