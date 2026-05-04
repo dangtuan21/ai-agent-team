@@ -8,6 +8,7 @@ import SymbolList from "../components/SymbolList"
 import SymbolDetail from "../components/SymbolDetail"
 import SymbolTabs from "../components/SymbolTabs"
 import BottomToolbar from "../components/BottomToolbar"
+import SessionCompletionModal from "../components/SessionCompletionModal"
 import type { Message, Analysis, Candle } from "../types"
 import { ChatterType } from "../types"
 
@@ -85,6 +86,9 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
   const { theme, toggle } = useTheme()
   const { isAuthenticated, logout, user, token } = useAuth()
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
+  const [sessionExpert, setSessionExpert] = useState<{ id: string; name: string; email: string } | null>(null)
+  const [sessionPricingMode, setSessionPricingMode] = useState<any>(null)
+  const [showSessionComplete, setShowSessionComplete] = useState(false)
   const myUserId = user?._id || ''
   const {
     currentSession,
@@ -136,6 +140,13 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
 
     const onConversationStarted = (data: any) => {
       setActiveConversationId(data.conversationId)
+      if (data.expert) {
+        setSessionExpert({
+          id: data.expert.id,
+          name: data.expert.nickname || data.expert.email,
+          email: data.expert.email,
+        })
+      }
       setMessages(prev => [...prev, {
         id: `system-${Date.now()}`,
         chatterType: ChatterType.Expert,
@@ -151,8 +162,10 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
       }])
     }
 
-    const onConversationEnded = () => {
+    const onConversationEnded = (data: any) => {
       setActiveConversationId(null)
+      setSessionPricingMode(data.pricingMode || null)
+      setShowSessionComplete(true)
       setMessages(prev => [...prev, {
         id: `system-${Date.now()}`,
         chatterType: ChatterType.Expert,
@@ -397,6 +410,16 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
       </main>
 
       <BottomToolbar />
+
+      <SessionCompletionModal
+        isOpen={showSessionComplete}
+        onClose={() => setShowSessionComplete(false)}
+        expert={sessionExpert ? { id: sessionExpert.id, name: sessionExpert.name, email: sessionExpert.email } : null}
+        pricingMode={sessionPricingMode}
+        onSubmit={(_rating, _paymentDecision) => {
+          setShowSessionComplete(false)
+        }}
+      />
     </div>
   )
 }

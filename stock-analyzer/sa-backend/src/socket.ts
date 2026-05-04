@@ -108,10 +108,17 @@ export function setupSocket(httpServer: HttpServer) {
         { workStatus: WorkStatus.Busy }
       ).catch(() => {});
       
+      // Populate expert info for the user
+      const expert = await UserModel.findById(expertId);
+      const expertData = expert
+        ? { id: expertId, email: (expert as any).email, nickname: (expert as any).nickname }
+        : { id: expertId };
+
       // Notify user that expert joined
       io.to(`conv_${conversationId}`).emit('conversation:started', {
         conversationId,
-        expertId
+        expertId,
+        expert: expertData,
       });
 
       // Remove from expert's waiting list
@@ -154,13 +161,14 @@ export function setupSocket(httpServer: HttpServer) {
 
     // End conversation
     socket.on('conversation:end', async ({ conversationId }: { conversationId: string }) => {
-      const conversation = await ConversationModel.findById(conversationId);
+      const conversation = await ConversationModel.findById(conversationId)
+        .populate('expertId', 'email nickname');
       if (conversation) {
         conversation.status = 'closed';
 
         // Add system message so the user sees it
         conversation.messages.push({
-          senderId: conversation.expertId,
+          senderId: conversation.expertId as any,
           text: 'Expert has ended the conversation.',
           timestamp: new Date()
         });
@@ -176,8 +184,19 @@ export function setupSocket(httpServer: HttpServer) {
             ).catch(() => {});
           }
         }).catch(() => {});
+
+        const expert = conversation.expertId as any;
+        io.to(`conv_${conversationId}`).emit('conversation:ended', {
+          conversationId,
+          pricingMode: conversation.pricingMode,
+          createdAt: conversation.createdAt,
+          expert: expert ? {
+            id: expert._id?.toString(),
+            name: expert.nickname || expert.email,
+            email: expert.email,
+          } : null,
+        });
       }
-      io.to(`conv_${conversationId}`).emit('conversation:ended', { conversationId });
     });
 
     socket.on('disconnect', () => {

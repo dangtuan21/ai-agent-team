@@ -3,31 +3,36 @@ import { useState } from "react"
 interface Expert {
   id: string
   name: string
-  rating: number
-  specialization: string
+  email: string
 }
 
 interface Props {
   isOpen: boolean
   onClose: () => void
   expert: Expert | null
+  pricingMode: Record<string, any> | null
   onSubmit: (rating: number, paymentDecision: 'pay' | 'no-pay') => void
 }
 
-export default function SessionCompletionModal({ isOpen, onClose, expert, onSubmit }: Props) {
+const hasHourlyRate = (pricingMode: Record<string, any> | null): boolean => {
+  return !!(pricingMode?.hourlyRateMode)
+}
+
+export default function SessionCompletionModal({ isOpen, onClose, expert, pricingMode, onSubmit }: Props) {
   const [rating, setRating] = useState(0)
   const [paymentDecision, setPaymentDecision] = useState<'pay' | 'no-pay' | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   if (!isOpen || !expert) return null
 
+  const hourly = hasHourlyRate(pricingMode)
+
   const handleSubmit = () => {
-    if (rating > 0 && paymentDecision) {
+    if (rating > 0 && (hourly ? paymentDecision : true)) {
       setIsSubmitting(true)
-      // Simulate submission delay
       setTimeout(() => {
         setIsSubmitting(false)
-        onSubmit(rating, paymentDecision)
+        onSubmit(rating, paymentDecision || 'no-pay')
       }, 1000)
     }
   }
@@ -38,7 +43,7 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, onSubm
         {/* Header */}
         <div className="px-4 pt-4 pb-3 border-b border-gray-200 dark:border-gray-700">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Session Complete</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Rate your experience and decide on payment</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Rate your experience</p>
         </div>
 
         {/* Session Summary */}
@@ -50,7 +55,7 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, onSubm
             </div>
             <div className="flex-1">
               <div className="font-medium text-gray-900 dark:text-gray-100">{expert.name}</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">{expert.specialization} • ⭐ {expert.rating}</div>
+              <div className="text-sm text-gray-500 dark:text-gray-400">{expert.email}</div>
             </div>
           </div>
 
@@ -72,11 +77,18 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, onSubm
             </div>
           </div>
 
-          {/* Payment Decision */}
+          {/* Payment Decision — only for hourly rate sessions */}
+          {hourly && (
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Payment decision
             </label>
+            <div className="mb-3 px-3 py-2 bg-gray-50 dark:bg-gray-800 rounded-lg text-center">
+              <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                ${pricingMode?.hourlyRateMode}
+              </span>
+              <span className="text-sm text-gray-500 dark:text-gray-400"> / hour</span>
+            </div>
             <div className="space-y-2">
               <button
                 onClick={() => setPaymentDecision('pay')}
@@ -121,6 +133,7 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, onSubm
               </button>
             </div>
           </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -133,7 +146,7 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, onSubm
           </button>
           <button
             onClick={handleSubmit}
-            disabled={!rating || !paymentDecision || isSubmitting}
+            disabled={!rating || (hourly && !paymentDecision) || isSubmitting}
             className="flex-1 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white transition-colors flex items-center justify-center gap-2"
           >
             {isSubmitting ? (
