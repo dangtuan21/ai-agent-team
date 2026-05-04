@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react"
 import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
+import ExpertHeader from "../components/ExpertHeader"
+import { WorkStatus } from "../types"
 
 interface BillingRow {
   _id: string
@@ -34,13 +36,14 @@ function StarRating({ rating }: { rating?: number }) {
 
 interface Props {
   onBack: () => void
+  onSettings?: () => void
 }
 
-export default function ExpertBilling({ onBack }: Props) {
+export default function ExpertBilling({ onBack, onSettings }: Props) {
   const { token } = useAuth()
   const [data, setData] = useState<BillingData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [showDropdown, setShowDropdown] = useState(false)
+  const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const { user, logout } = useAuth()
 
   useEffect(() => {
@@ -51,51 +54,42 @@ export default function ExpertBilling({ onBack }: Props) {
       .then(setData)
       .catch(() => {})
       .finally(() => setLoading(false))
+
+    fetch(`${API_BASE_URL}/api/user/settings`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(res => res.json())
+      .then(data => { if (data.workStatus) setWorkStatus(data.workStatus as WorkStatus) })
+      .catch(() => {})
   }, [token])
+
+  const handleWorkStatusChange = async (status: WorkStatus) => {
+    setWorkStatus(status)
+    try {
+      await fetch(`${API_BASE_URL}/api/work/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ workStatus: status }),
+      })
+    } catch {}
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-purple-950/20">
-      {/* Header */}
-      <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
-            <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
-          </div>
-          <h1
-            className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent"
-            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-          >
-            Expert Billing
-          </h1>
-        </div>
-        <div className="flex items-center gap-3 relative">
-          <button
-            onClick={() => setShowDropdown(!showDropdown)}
-            className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors cursor-pointer"
-          >
-            Hi {user?.nickname || user?.email} <svg className="w-3 h-3 inline-block ml-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          {showDropdown && (
-            <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 py-1 z-50">
-              <button
-                onClick={() => { setShowDropdown(false); logout(); window.location.href = "/" }}
-                className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-              >
-                Logout
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
+      <ExpertHeader
+        workStatus={workStatus}
+        onWorkStatusChange={handleWorkStatusChange}
+        menuItems={[
+          { label: "Settings", onClick: () => onSettings?.() },
+          { label: "Billing", onClick: () => {} },
+        ]}
+        displayName={user?.nickname || user?.email || ""}
+        onLogout={() => { logout(); window.location.href = "/" }}
+        onLogoClick={onBack}
+      />
 
       <div className="max-w-5xl mx-auto px-6 py-8">
-        {/* Back link */}
-        <button
-          onClick={onBack}
-          className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors mb-6 inline-flex items-center gap-1"
-        >
-          ← Back to Chat
-        </button>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Expert Billing</h2>
 
         {loading ? (
           <div className="text-center py-12">

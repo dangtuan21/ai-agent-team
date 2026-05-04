@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
+import UserMenu from "../components/UserMenu"
 
 interface BillingRow {
   _id: string
@@ -39,7 +40,6 @@ export default function UserBilling({ onBack }: Props) {
   const { token } = useAuth()
   const [data, setData] = useState<BillingData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [showDropdown, setShowDropdown] = useState(false)
   const { user, logout } = useAuth()
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export default function UserBilling({ onBack }: Props) {
     <div className="h-screen flex flex-col bg-gray-100 dark:bg-gray-900">
       {/* Header */}
       <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
-        <div className="flex items-center gap-2.5">
+        <button onClick={onBack} className="flex items-center gap-2.5 cursor-pointer">
           <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
             <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
           </div>
@@ -66,24 +66,12 @@ export default function UserBilling({ onBack }: Props) {
           >
             My Payments
           </h1>
-        </div>
+        </button>
         <div className="flex items-center gap-3 relative">
-          <button
-            onClick={() => setShowDropdown(!showDropdown)}
-            className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors cursor-pointer"
-          >
-            Hi {user?.nickname || user?.email} <svg className="w-3 h-3 inline-block ml-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          {showDropdown && (
-            <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 py-1 z-50">
-              <button
-                onClick={() => { setShowDropdown(false); logout(); window.location.href = "/" }}
-                className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-              >
-                Logout
-              </button>
-            </div>
-          )}
+          <UserMenu
+            displayName={user?.nickname || user?.email || ""}
+            onLogout={() => { logout(); window.location.href = "/" }}
+          />
         </div>
       </header>
 

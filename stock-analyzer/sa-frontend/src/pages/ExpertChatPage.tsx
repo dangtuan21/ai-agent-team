@@ -3,6 +3,7 @@ import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
 import { socketService } from "../services/socket.service"
 import ChatPanel from "../components/ChatPanel"
+import ExpertHeader from "../components/ExpertHeader"
 import type { Message } from "../types"
 import { WorkStatus, ChatterType } from "../types"
 
@@ -21,7 +22,6 @@ export default function ExpertChatPage({ onSettings, onBilling }: ExpertChatPage
   const [activeConversation, setActiveConversation] = useState<WaitingUser | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
-  const [showDropdown, setShowDropdown] = useState(false)
   const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const { token, user, logout } = useAuth()
 
@@ -136,72 +136,16 @@ export default function ExpertChatPage({ onSettings, onBilling }: ExpertChatPage
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-purple-950/20">
-      {/* Header */}
-      <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
-            <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
-          </div>
-          <h1
-            className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent"
-            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-          >
-            Expert Chat
-          </h1>
-        </div>
-        <div className="flex items-center gap-3 relative">
-          <div className="flex items-center gap-1">
-            {[WorkStatus.Active, WorkStatus.Busy, WorkStatus.Away].map((status) => {
-              const activeColor = status === WorkStatus.Active ? "bg-green-600" :
-                                  status === WorkStatus.Busy ? "bg-orange-600" : "bg-gray-500"
-              const hoverColor = status === WorkStatus.Active ? "hover:bg-green-100 dark:hover:bg-green-900/30" :
-                                 status === WorkStatus.Busy ? "hover:bg-orange-100 dark:hover:bg-orange-900/30" :
-                                 "hover:bg-gray-200 dark:hover:bg-gray-700"
-              return (
-                <button
-                  key={status}
-                  onClick={() => handleWorkStatusChange(status)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                    workStatus === status
-                      ? `${activeColor} text-white`
-                      : `bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 ${hoverColor}`
-                  }`}
-                >
-                  {status}
-                </button>
-              )
-            })}
-          </div>
-          <button
-            onClick={() => setShowDropdown(!showDropdown)}
-            className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors cursor-pointer"
-          >
-            Hi {user?.nickname || user?.email} <svg className="w-3 h-3 inline-block ml-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
-          </button>
-          {showDropdown && (
-            <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 py-1 z-50">
-              <button
-                onClick={() => { setShowDropdown(false); onSettings?.() }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              >
-                Settings
-              </button>
-              <button
-                onClick={() => { setShowDropdown(false); onBilling?.() }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              >
-                Billing
-              </button>
-              <button
-                onClick={() => { setShowDropdown(false); logout(); window.location.href = "/" }}
-                className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-              >
-                Logout
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
+      <ExpertHeader
+        workStatus={workStatus}
+        onWorkStatusChange={handleWorkStatusChange}
+        menuItems={[
+          { label: "Settings", onClick: () => onSettings?.() },
+          { label: "Billing", onClick: () => onBilling?.() },
+        ]}
+        displayName={user?.nickname || user?.email || ""}
+        onLogout={() => { logout(); window.location.href = "/" }}
+      />
 
       {/* Main Content */}
       <div className="h-[calc(100vh-3.5rem)]">
