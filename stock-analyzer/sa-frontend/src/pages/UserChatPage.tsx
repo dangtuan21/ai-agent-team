@@ -26,7 +26,6 @@ function Splitter({ onDrag }: { onDrag: (delta: number) => void }) {
       lastX = ev.clientX
     }
     const onUp = () => {
-      document.body.style.userSelect = ""
       document.body.style.cursor = ""
       document.removeEventListener("mousemove", onMove)
       document.removeEventListener("mouseup", onUp)
@@ -86,7 +85,7 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
   const { theme, toggle } = useTheme()
   const { isAuthenticated, logout, user, token } = useAuth()
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
-  const myUserId = user?.id || ''
+  const myUserId = user?._id || ''
   const {
     currentSession,
     currentSessionId,

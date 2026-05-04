@@ -7,7 +7,8 @@ export enum Role {
 }
 
 interface User {
-  id: string
+  _id: string
+  id?: string
   email: string
   role: Role
   nickname?: string

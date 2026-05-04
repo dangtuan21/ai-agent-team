@@ -24,9 +24,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
   const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const { token, user, logout } = useAuth()
 
-  const myUserId: string = (() => {
-    try { return token ? JSON.parse(atob(token.split('.')[1])).userId : '' } catch { return '' }
-  })()
+  const myUserId: string = user?._id || ''
 
   useEffect(() => {
     if (!token) return
@@ -67,7 +65,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
       if (data.senderId === myUserId) return
       setMessages(prev => [...prev, {
         id: `${data.conversationId}_${data.timestamp}`,
-        chatterType: ChatterType.Expert,
+        chatterType: ChatterType.User,
         text: data.text,
       }])
     })
@@ -130,7 +128,7 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
   const handleSendMessage = (query?: string) => {
     const text = query || input
     if (!text.trim() || !activeConversation) return
-    setMessages(prev => [...prev, { id: Date.now().toString(), chatterType: ChatterType.User, text }])
+    setMessages(prev => [...prev, { id: Date.now().toString(), chatterType: ChatterType.Expert, text }])
     setInput("")
     socketService.sendMessage(activeConversation.conversationId, text)
   }

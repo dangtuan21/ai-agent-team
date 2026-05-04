@@ -123,7 +123,6 @@ export default function ChatPanel({ messages, input, loading, symbol, suggestion
           </p>
         )}
         {messages.map((m) => {
-          console.log('Message chatterType:', m.chatterType, 'text:', m.text.substring(0, 30))
           return (
             <div key={m.id} className="flex items-start gap-2">
               {m.chatterType === ChatterType.User ? <UserAvatar /> : 
