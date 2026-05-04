@@ -80,9 +80,10 @@ function MoonIcon() {
 interface Props {
   initialQuery?: string
   onLogin?: () => void
+  onBilling?: () => void
 }
 
-export default function UserChatPage({ initialQuery, onLogin }: Props) {
+export default function UserChatPage({ initialQuery, onLogin, onBilling }: Props) {
   const { theme, toggle } = useTheme()
   const { isAuthenticated, logout, user, token } = useAuth()
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
@@ -328,6 +329,15 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
               </button>
               {showDropdown && (
                 <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 py-1 z-50">
+                  <button
+                    onClick={() => {
+                      setShowDropdown(false)
+                      onBilling?.()
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                  >
+                    Payments
+                  </button>
                   <button
                     onClick={() => {
                       setShowDropdown(false)

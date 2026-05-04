@@ -12,6 +12,7 @@ import { userSettingRoutes } from './routes/userSetting';
 import { workRoutes } from './routes/work';
 import { aiRoutes } from './routes/ai';
 import { conversationRoutes } from './routes/conversation';
+import { billingRoutes } from './routes/billing';
 import { setupSocket } from './socket';
 
 dotenv.config();
@@ -62,6 +63,7 @@ fastify.register(userSettingRoutes);
 fastify.register(workRoutes);
 fastify.register(aiRoutes);
 fastify.register(conversationRoutes);
+fastify.register(billingRoutes);
 
 // Health check
 fastify.get('/health', async () => {

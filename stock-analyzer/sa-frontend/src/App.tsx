@@ -6,7 +6,8 @@ import LoginPage from "./pages/LoginPage"
 import RegisterPage from "./pages/RegisterPage"
 import ExpertSettingsPage from "./pages/ExpertSettingsPage"
 import ExpertChatPage from "./pages/ExpertChatPage"
-import ExpertBilling from "./pages/ExpertBilling"
+import ExpertBillingPage from "./pages/ExpertBillingPage"
+import UserBillingPage from "./pages/UserBillingPage"
 
 function AppContent() {
   const [initialQuery, setInitialQuery] = useState<string | null>(null)
@@ -14,7 +15,8 @@ function AppContent() {
   const [authView, setAuthView] = useState<"login" | "register" | null>(null)
   const [showExpert, setShowExpert] = useState(false)
   const [showExpertSettings, setShowExpertSettings] = useState(false)
-  const [showExpertBilling, setShowExpertBilling] = useState(false)
+  const [showExpertBilling, setShowExpertBillingPage] = useState(false)
+  const [showUserBilling, setShowUserBilling] = useState(false)
   const { isAuthenticated, user, isExpert, isMember, logout } = useAuth()
 
   const handleLoginFromHome = () => {
@@ -75,20 +77,25 @@ function AppContent() {
 
   // Show Expert Billing page if requested
   if (showExpertBilling && isExpert) {
-    return <ExpertBilling onBack={() => setShowExpertBilling(false)} />
+    return <ExpertBillingPage onBack={() => setShowExpertBillingPage(false)} />
   }
 
   // Show Expert page if requested or if user is expert after login
   if (showExpert || (isExpert && !authView)) {
     return <ExpertChatPage
       onSettings={() => setShowExpertSettings(true)}
-      onBilling={() => setShowExpertBilling(true)}
+      onBilling={() => setShowExpertBillingPage(true)}
     />
+  }
+
+  // Show User Billing page if requested
+  if (showUserBilling) {
+    return <UserBillingPage onBack={() => setShowUserBilling(false)} />
   }
 
   // If there's an existing session, go directly to Home
   if (hasExistingSession) {
-    return <UserChatPage initialQuery={undefined} />
+    return <UserChatPage initialQuery={undefined} onBilling={() => setShowUserBilling(true)} />
   }
 
   // Otherwise, show Landing page
@@ -102,7 +109,7 @@ function AppContent() {
     )
   }
 
-  return <UserChatPage initialQuery={initialQuery} onLogin={handleLoginFromHome} />
+  return <UserChatPage initialQuery={initialQuery} onLogin={handleLoginFromHome} onBilling={() => setShowUserBilling(true)} />
 }
 
 export default function App() {
