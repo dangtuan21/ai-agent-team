@@ -1,54 +1,38 @@
 import { WorkStatus } from "../types"
-import ExpertMenu from "./ExpertMenu"
-
-interface MenuItem {
-  label: string
-  onClick: () => void
-}
 
 interface Props {
   workStatus: WorkStatus
   onWorkStatusChange: (status: WorkStatus) => void
-  menuItems?: MenuItem[]
   displayName: string
-  onLogout: () => void
   onLogoClick?: () => void
 }
 
-export default function ExpertHeader({
-  workStatus,
-  onWorkStatusChange,
-  menuItems,
-  displayName,
-  onLogout,
-  onLogoClick,
-}: Props) {
-  const Logo = () => (
-    <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
-      <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
-    </div>
-  )
-
-  const Title = () => (
-    <h1
-      className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent"
-      style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-    >
-      Stock Analyzer
-    </h1>
-  )
-
+export default function ExpertHeader({ workStatus, onWorkStatusChange, displayName, onLogoClick }: Props) {
   return (
     <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
       {onLogoClick ? (
         <button onClick={onLogoClick} className="flex items-center gap-2.5 cursor-pointer">
-          <Logo />
-          <Title />
+          <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
+            <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
+          </div>
+          <h1
+            className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent"
+            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+          >
+            Stock Analyzer
+          </h1>
         </button>
       ) : (
         <div className="flex items-center gap-2.5">
-          <Logo />
-          <Title />
+          <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
+            <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
+          </div>
+          <h1
+            className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent"
+            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+          >
+            Stock Analyzer
+          </h1>
         </div>
       )}
 
@@ -77,11 +61,9 @@ export default function ExpertHeader({
             )
           })}
         </div>
-        <ExpertMenu
-          displayName={displayName}
-          items={menuItems}
-          onLogout={onLogout}
-        />
+        <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
+          Hi {displayName}
+        </span>
       </div>
     </header>
   )

@@ -70,27 +70,41 @@ function AppContent() {
     )
   }
 
+  const handleExpertNavigate = (page: string) => {
+    setShowExpert(page === "chat")
+    setShowExpertSettings(page === "settings")
+    setShowExpertBilling(page === "billing")
+  }
+
+  const getActiveExpertPage = () => {
+    if (showExpertBilling) return "billing"
+    if (showExpertSettings) return "settings"
+    return "chat"
+  }
+
   // Show Expert Settings page if requested
   if (showExpertSettings && isExpert) {
     return <ExpertSettingsPage
+      activePage={getActiveExpertPage()}
+      onNavigate={handleExpertNavigate}
       onBack={() => setShowExpertSettings(false)}
-      onBilling={() => { setShowExpertSettings(false); setShowExpertBilling(true) }}
     />
   }
 
   // Show Expert Billing page if requested
   if (showExpertBilling && isExpert) {
     return <ExpertBillingPage
+      activePage={getActiveExpertPage()}
+      onNavigate={handleExpertNavigate}
       onBack={() => setShowExpertBilling(false)}
-      onSettings={() => { setShowExpertBilling(false); setShowExpertSettings(true) }}
     />
   }
 
   // Show Expert page if requested or if user is expert after login
   if (showExpert || (isExpert && !authView)) {
     return <ExpertChatPage
-      onSettings={() => setShowExpertSettings(true)}
-      onBilling={() => setShowExpertBilling(true)}
+      activePage={getActiveExpertPage()}
+      onNavigate={handleExpertNavigate}
     />
   }
 

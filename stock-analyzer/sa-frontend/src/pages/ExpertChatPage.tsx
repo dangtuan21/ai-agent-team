@@ -4,6 +4,7 @@ import { API_BASE_URL } from "../config"
 import { socketService } from "../services/socket.service"
 import ChatPanel from "../components/ChatPanel"
 import ExpertHeader from "../components/ExpertHeader"
+import ExpertSidebar from "../components/ExpertSidebar"
 import type { Message } from "../types"
 import { WorkStatus, ChatterType } from "../types"
 
@@ -13,11 +14,11 @@ interface WaitingUser {
 }
 
 interface ExpertChatPageProps {
-  onSettings?: () => void
-  onBilling?: () => void
+  activePage: string
+  onNavigate: (page: string) => void
 }
 
-export default function ExpertChatPage({ onSettings, onBilling }: ExpertChatPageProps) {
+export default function ExpertChatPage({ activePage, onNavigate }: ExpertChatPageProps) {
   const [waitingUsers, setWaitingUsers] = useState<WaitingUser[]>([])
   const [activeConversation, setActiveConversation] = useState<WaitingUser | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
@@ -135,20 +136,21 @@ export default function ExpertChatPage({ onSettings, onBilling }: ExpertChatPage
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-purple-950/20">
-      <ExpertHeader
-        workStatus={workStatus}
-        onWorkStatusChange={handleWorkStatusChange}
-        menuItems={[
-          { label: "Settings", onClick: () => onSettings?.() },
-          { label: "Billing", onClick: () => onBilling?.() },
-        ]}
-        displayName={user?.nickname || user?.email || ""}
+    <div className="flex h-screen bg-gray-100 dark:bg-gray-900">
+      <ExpertSidebar
+        activePage={activePage}
+        onNavigate={onNavigate}
         onLogout={() => { logout(); window.location.href = "/" }}
       />
+      <div className="flex-1 flex flex-col min-w-0">
+        <ExpertHeader
+          workStatus={workStatus}
+          onWorkStatusChange={handleWorkStatusChange}
+          displayName={user?.nickname || user?.email || ""}
+        />
 
-      {/* Main Content */}
-      <div className="h-[calc(100vh-3.5rem)]">
+        {/* Main Content */}
+        <div className="flex-1 min-h-0">
         {activeConversation ? (
           <div className="h-full bg-gray-50 dark:bg-gray-950 p-4">
             <div className="h-full flex flex-col">
@@ -209,6 +211,7 @@ export default function ExpertChatPage({ onSettings, onBilling }: ExpertChatPage
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
   )

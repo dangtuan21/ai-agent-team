@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
 import ExpertHeader from "../components/ExpertHeader"
+import ExpertSidebar from "../components/ExpertSidebar"
 import { WorkStatus } from "../types"
 
 interface BillingRow {
@@ -35,11 +36,12 @@ function StarRating({ rating }: { rating?: number }) {
 }
 
 interface Props {
+  activePage: string
+  onNavigate: (page: string) => void
   onBack: () => void
-  onSettings?: () => void
 }
 
-export default function ExpertBilling({ onBack, onSettings }: Props) {
+export default function ExpertBilling({ activePage, onNavigate, onBack }: Props) {
   const { token } = useAuth()
   const [data, setData] = useState<BillingData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -75,20 +77,22 @@ export default function ExpertBilling({ onBack, onSettings }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-purple-950/20">
-      <ExpertHeader
-        workStatus={workStatus}
-        onWorkStatusChange={handleWorkStatusChange}
-        menuItems={[
-          { label: "Settings", onClick: () => onSettings?.() },
-          { label: "Billing", onClick: () => {} },
-        ]}
-        displayName={user?.nickname || user?.email || ""}
+    <div className="flex h-screen bg-gray-100 dark:bg-gray-900">
+      <ExpertSidebar
+        activePage={activePage}
+        onNavigate={onNavigate}
         onLogout={() => { logout(); window.location.href = "/" }}
-        onLogoClick={onBack}
       />
+      <div className="flex-1 flex flex-col min-w-0">
+        <ExpertHeader
+          workStatus={workStatus}
+          onWorkStatusChange={handleWorkStatusChange}
+          displayName={user?.nickname || user?.email || ""}
+          onLogoClick={onBack}
+        />
 
-      <div className="max-w-5xl mx-auto px-6 py-8">
+        <div className="flex-1 overflow-y-auto">
+        <div className="max-w-5xl mx-auto px-6 py-8">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Expert Billing</h2>
 
         {loading ? (
@@ -157,6 +161,8 @@ export default function ExpertBilling({ onBack, onSettings }: Props) {
             </p>
           </>
         )}
+        </div>
+        </div>
       </div>
     </div>
   )

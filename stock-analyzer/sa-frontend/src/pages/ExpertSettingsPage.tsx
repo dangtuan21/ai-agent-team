@@ -2,14 +2,16 @@ import { useState, useEffect } from "react"
 import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
 import ExpertHeader from "../components/ExpertHeader"
+import ExpertSidebar from "../components/ExpertSidebar"
 import { WorkStatus } from "../types"
 
 interface ExpertSettingsPageProps {
+  activePage: string
+  onNavigate: (page: string) => void
   onBack?: () => void
-  onBilling?: () => void
 }
 
-export default function ExpertSettingsPage({ onBack, onBilling }: ExpertSettingsPageProps) {
+export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: ExpertSettingsPageProps) {
   const [priceRates, setPriceRates] = useState<Record<string, any>>({})
   const [nickname, setNickname] = useState("")
   const [saving, setSaving] = useState(false)
@@ -136,20 +138,22 @@ export default function ExpertSettingsPage({ onBack, onBilling }: ExpertSettings
   }, [user])
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-purple-950/20">
-      <ExpertHeader
-        workStatus={workStatus}
-        onWorkStatusChange={handleWorkStatusChange}
-        menuItems={[
-          { label: "Settings", onClick: () => {} },
-          { label: "Billing", onClick: () => onBilling?.() },
-        ]}
-        displayName={user?.nickname || user?.email || ""}
+    <div className="flex h-screen bg-gray-100 dark:bg-gray-900">
+      <ExpertSidebar
+        activePage={activePage}
+        onNavigate={onNavigate}
         onLogout={() => { logout(); window.location.href = "/" }}
-        onLogoClick={onBack}
       />
+      <div className="flex-1 flex flex-col min-w-0">
+        <ExpertHeader
+          workStatus={workStatus}
+          onWorkStatusChange={handleWorkStatusChange}
+          displayName={user?.nickname || user?.email || ""}
+          onLogoClick={onBack}
+        />
 
-      <div className="max-w-4xl mx-auto px-6 py-12">
+        <div className="flex-1 overflow-y-auto">
+        <div className="max-w-4xl mx-auto px-6 py-12">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-8">Expert Settings</h2>
 
         {/* Nickname Section */}
@@ -232,6 +236,8 @@ export default function ExpertSettingsPage({ onBack, onBilling }: ExpertSettings
           >
             {saving ? "Saving..." : "Save Changes"}
           </button>
+        </div>
+        </div>
         </div>
       </div>
     </div>
