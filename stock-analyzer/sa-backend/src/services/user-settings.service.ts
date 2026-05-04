@@ -9,16 +9,13 @@ export class UserSettingsService {
     return settings.toObject();
   }
 
-  async updateSettings(email: string, data: { nickname?: string; workStatus?: string; pricingModes?: any }): Promise<any> {
+  async updateSettings(email: string, data: { nickname?: string; pricingModes?: any }): Promise<any> {
     const updateData: any = {
       updatedAt: new Date()
     };
 
     if (data.nickname !== undefined) {
       updateData.nickname = data.nickname;
-    }
-    if (data.workStatus !== undefined) {
-      updateData.workStatus = data.workStatus;
     }
     if (data.pricingModes !== undefined) {
       updateData.pricingModes = data.pricingModes;

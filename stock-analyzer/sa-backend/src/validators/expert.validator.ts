@@ -33,10 +33,9 @@ export const priceRatesSchema = {
 
 export const expertSettingsSchema = {
   type: 'object',
-  required: ['nickname', 'workStatus', 'pricingModes'],
+  required: [],
   properties: {
     nickname: { type: 'string', minLength: 2 },
-    workStatus: { type: 'string', enum: ['Active', 'Busy', 'Away'] },
     pricingModes: {
       type: 'object',
       properties: {

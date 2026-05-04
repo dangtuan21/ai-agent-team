@@ -74,7 +74,7 @@ export class AuthService {
       }
 
       // Set work status to Active for experts on login
-      await UserSettingsModel.findOneAndUpdate(
+      await WorkModel.findOneAndUpdate(
         { userEmail: user.email },
         { workStatus: WorkStatus.Active, updatedAt: new Date() }
       );

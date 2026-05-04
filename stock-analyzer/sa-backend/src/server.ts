@@ -9,6 +9,7 @@ import authPlugin from './plugins/auth';
 import { authRoutes } from './routes/auth';
 import { userRoutes } from './routes/user';
 import { userSettingRoutes } from './routes/userSetting';
+import { workRoutes } from './routes/work';
 import { aiRoutes } from './routes/ai';
 import { conversationRoutes } from './routes/conversation';
 import { setupSocket } from './socket';
@@ -58,6 +59,7 @@ fastify.register(swaggerUi, {
 fastify.register(authRoutes);
 fastify.register(userRoutes);
 fastify.register(userSettingRoutes);
+fastify.register(workRoutes);
 fastify.register(aiRoutes);
 fastify.register(conversationRoutes);
 

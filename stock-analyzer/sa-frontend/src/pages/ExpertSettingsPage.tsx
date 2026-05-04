@@ -1,14 +1,12 @@
 import { useState, useEffect } from "react"
 import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
-import { WorkStatus } from "../types"
 
 interface ExpertSettingsPageProps {
   onBack?: () => void
 }
 
 export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) {
-  const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const [priceRates, setPriceRates] = useState<Record<string, any>>({})
   const [nickname, setNickname] = useState("")
   const [saving, setSaving] = useState(false)
@@ -25,7 +23,6 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
       if (response.ok) {
         const data = await response.json()
         setNickname(data.nickname || "")
-        setWorkStatus((data.workStatus as WorkStatus) || WorkStatus.Away)
         setPriceRates(data.pricingModes || {})
       }
     } catch (error) {
@@ -78,7 +75,6 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
         },
         body: JSON.stringify({
           nickname,
-          workStatus,
           pricingModes: priceRates,
         }),
       })
@@ -135,20 +131,6 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
           </h1>
         </div>
         <div className="flex items-center gap-3 relative">
-          <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full ${
-              workStatus === WorkStatus.Active ? "bg-green-500" :
-              workStatus === WorkStatus.Busy ? "bg-orange-500" :
-              "bg-gray-400"
-            }`} />
-            <span className={`text-sm font-medium ${
-              workStatus === WorkStatus.Active ? "text-green-600 dark:text-green-400" :
-              workStatus === WorkStatus.Busy ? "text-orange-600 dark:text-orange-400" :
-              "text-gray-500 dark:text-gray-400"
-            }`}>
-              {workStatus}
-            </span>
-          </div>
           <button
             onClick={() => setShowDropdown(!showDropdown)}
             className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors cursor-pointer"
@@ -183,36 +165,6 @@ export default function ExpertSettingsPage({ onBack }: ExpertSettingsPageProps) 
             className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/40 focus:border-purple-500"
             placeholder="Enter your nick name"
           />
-        </div>
-
-        {/* Work Status Controls */}
-        <div className="mb-8 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Work Status</h3>
-          <div className="flex gap-4">
-            <button
-              onClick={() => setWorkStatus(WorkStatus.Active)}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                workStatus === WorkStatus.Active
-                  ? "bg-green-600 text-white cursor-default"
-                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-green-100 dark:hover:bg-green-900/30"
-              }`}
-            >
-              Active
-            </button>
-            <button
-              onClick={() => setWorkStatus(WorkStatus.Busy)}
-              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                workStatus === WorkStatus.Busy
-                  ? "bg-orange-600 text-white cursor-default"
-                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-orange-100 dark:hover:bg-orange-900/30"
-              }`}
-            >
-              Busy
-            </button>
-          </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-            {workStatus === WorkStatus.Away ? "You are currently Away (set automatically on logout)" : ""}
-          </p>
         </div>
 
         {/* Price Rates Controls */}

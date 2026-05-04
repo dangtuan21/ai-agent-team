@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { ConversationModel } from './models/conversation.model';
 import jwt from 'jsonwebtoken';
 import { UserModel } from './schemas/user.schema';
-import { UserSettingsModel } from './schemas/user-settings.schema';
+import { WorkModel } from './schemas/work.schema';
 import { WorkStatus } from './types';
 
 export function setupSocket(httpServer: HttpServer) {
@@ -102,7 +102,7 @@ export function setupSocket(httpServer: HttpServer) {
       socket.join(`conv_${conversationId}`);
 
       // Update expert workStatus to Busy (non-blocking)
-      UserSettingsModel.findOneAndUpdate(
+      WorkModel.findOneAndUpdate(
         { userEmail: socket.data.email },
         { workStatus: WorkStatus.Busy }
       ).catch(() => {});
@@ -161,7 +161,7 @@ export function setupSocket(httpServer: HttpServer) {
         // Update expert workStatus back to Active (non-blocking)
         UserModel.findById(conversation.expertId).then(expert => {
           if (expert) {
-            UserSettingsModel.findOneAndUpdate(
+            WorkModel.findOneAndUpdate(
               { userEmail: expert.email },
               { workStatus: WorkStatus.Active }
             ).catch(() => {});

@@ -113,6 +113,20 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
     setWorkStatus(WorkStatus.Active)
   }
 
+  const handleWorkStatusChange = async (status: WorkStatus) => {
+    setWorkStatus(status)
+    try {
+      await fetch(`${API_BASE_URL}/api/work/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ workStatus: status }),
+      })
+    } catch {}
+  }
+
   const handleSendMessage = (query?: string) => {
     const text = query || input
     if (!text.trim() || !activeConversation) return
@@ -137,18 +151,27 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
           </h1>
         </div>
         <div className="flex items-center gap-3 relative">
-          <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full ${
-              workStatus === WorkStatus.Active ? "bg-green-500" :
-              workStatus === WorkStatus.Busy ? "bg-orange-500" : "bg-gray-400"
-            }`} />
-            <span className={`text-sm font-medium ${
-              workStatus === WorkStatus.Active ? "text-green-600 dark:text-green-400" :
-              workStatus === WorkStatus.Busy ? "text-orange-600 dark:text-orange-400" :
-              "text-gray-500 dark:text-gray-400"
-            }`}>
-              {workStatus}
-            </span>
+          <div className="flex items-center gap-1">
+            {[WorkStatus.Active, WorkStatus.Busy, WorkStatus.Away].map((status) => {
+              const activeColor = status === WorkStatus.Active ? "bg-green-600" :
+                                  status === WorkStatus.Busy ? "bg-orange-600" : "bg-gray-500"
+              const hoverColor = status === WorkStatus.Active ? "hover:bg-green-100 dark:hover:bg-green-900/30" :
+                                 status === WorkStatus.Busy ? "hover:bg-orange-100 dark:hover:bg-orange-900/30" :
+                                 "hover:bg-gray-200 dark:hover:bg-gray-700"
+              return (
+                <button
+                  key={status}
+                  onClick={() => handleWorkStatusChange(status)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                    workStatus === status
+                      ? `${activeColor} text-white`
+                      : `bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 ${hoverColor}`
+                  }`}
+                >
+                  {status}
+                </button>
+              )
+            })}
           </div>
           <button
             onClick={() => setShowDropdown(!showDropdown)}
