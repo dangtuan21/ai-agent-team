@@ -13,9 +13,10 @@ interface WaitingUser {
 
 interface ExpertChatPageProps {
   onSettings?: () => void
+  onBilling?: () => void
 }
 
-export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
+export default function ExpertChatPage({ onSettings, onBilling }: ExpertChatPageProps) {
   const [waitingUsers, setWaitingUsers] = useState<WaitingUser[]>([])
   const [activeConversation, setActiveConversation] = useState<WaitingUser | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
@@ -184,6 +185,12 @@ export default function ExpertChatPage({ onSettings }: ExpertChatPageProps) {
                 className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               >
                 Settings
+              </button>
+              <button
+                onClick={() => { setShowDropdown(false); onBilling?.() }}
+                className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              >
+                Billing
               </button>
               <button
                 onClick={() => { setShowDropdown(false); logout(); window.location.href = "/" }}

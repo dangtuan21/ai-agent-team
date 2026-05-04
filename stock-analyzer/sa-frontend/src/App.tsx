@@ -6,6 +6,7 @@ import LoginPage from "./pages/LoginPage"
 import RegisterPage from "./pages/RegisterPage"
 import ExpertSettingsPage from "./pages/ExpertSettingsPage"
 import ExpertChatPage from "./pages/ExpertChatPage"
+import ExpertBilling from "./pages/ExpertBilling"
 
 function AppContent() {
   const [initialQuery, setInitialQuery] = useState<string | null>(null)
@@ -13,6 +14,7 @@ function AppContent() {
   const [authView, setAuthView] = useState<"login" | "register" | null>(null)
   const [showExpert, setShowExpert] = useState(false)
   const [showExpertSettings, setShowExpertSettings] = useState(false)
+  const [showExpertBilling, setShowExpertBilling] = useState(false)
   const { isAuthenticated, user, isExpert, isMember, logout } = useAuth()
 
   const handleLoginFromHome = () => {
@@ -71,9 +73,17 @@ function AppContent() {
     return <ExpertSettingsPage onBack={() => setShowExpertSettings(false)} />
   }
 
+  // Show Expert Billing page if requested
+  if (showExpertBilling && isExpert) {
+    return <ExpertBilling onBack={() => setShowExpertBilling(false)} />
+  }
+
   // Show Expert page if requested or if user is expert after login
   if (showExpert || (isExpert && !authView)) {
-    return <ExpertChatPage onSettings={() => setShowExpertSettings(true)} />
+    return <ExpertChatPage
+      onSettings={() => setShowExpertSettings(true)}
+      onBilling={() => setShowExpertBilling(true)}
+    />
   }
 
   // If there's an existing session, go directly to Home
