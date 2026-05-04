@@ -42,7 +42,7 @@ export function setupSocket(httpServer: HttpServer) {
     });
 
     // User requests expert chat
-    socket.on('user:request_expert', async ({ expertId }: { expertId: string }) => {
+    socket.on('user:request_expert', async ({ expertId, pricingMode }: { expertId: string; pricingMode?: Record<string, any> }) => {
       const userId = socket.data.userId;
       console.log(`[socket] user:request_expert from userId=${userId} to expertId=${expertId}`);
       if (!userId) return;
@@ -51,7 +51,8 @@ export function setupSocket(httpServer: HttpServer) {
         userId: new mongoose.Types.ObjectId(userId),
         expertId: new mongoose.Types.ObjectId(expertId),
         status: 'waiting',
-        messages: []
+        messages: [],
+        ...(pricingMode ? { pricingMode } : {})
       });
 
       socket.join(`conv_${conversation._id}`);

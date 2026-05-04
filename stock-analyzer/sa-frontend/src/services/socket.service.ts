@@ -42,12 +42,12 @@ class SocketService {
   }
 
   // Emit requestExpert immediately if already authenticated, otherwise wait
-  requestExpertWhenReady(expertId: string) {
+  requestExpertWhenReady(expertId: string, pricingMode?: Record<string, any>) {
     if (this.isAuthenticated) {
-      this.requestExpert(expertId);
+      this.requestExpert(expertId, pricingMode);
     } else {
       const onAuth = (data: any) => {
-        if (data.success) this.requestExpert(expertId);
+        if (data.success) this.requestExpert(expertId, pricingMode);
         this.socket?.off('authenticated', onAuth);
       };
       this.socket?.on('authenticated', onAuth);
@@ -58,8 +58,8 @@ class SocketService {
     return this.socket;
   }
 
-  requestExpert(expertId: string) {
-    this.socket?.emit('user:request_expert', { expertId });
+  requestExpert(expertId: string, pricingMode?: Record<string, any>) {
+    this.socket?.emit('user:request_expert', { expertId, pricingMode });
   }
 
   sendTyping(conversationId: string, isTyping: boolean) {

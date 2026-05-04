@@ -11,6 +11,7 @@ export interface IConversation extends Document {
   expertId: mongoose.Types.ObjectId;
   status: 'waiting' | 'active' | 'closed';
   messages: IMessage[];
+  pricingMode?: Record<string, any>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +31,7 @@ const ConversationSchema = new Schema<IConversation>({
     default: 'waiting' 
   },
   messages: [MessageSchema],
+  pricingMode: { type: Schema.Types.Mixed },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });
