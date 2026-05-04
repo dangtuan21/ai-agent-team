@@ -156,6 +156,14 @@ export function setupSocket(httpServer: HttpServer) {
       const conversation = await ConversationModel.findById(conversationId);
       if (conversation) {
         conversation.status = 'closed';
+
+        // Add system message so the user sees it
+        conversation.messages.push({
+          senderId: conversation.expertId,
+          text: 'Expert has ended the conversation.',
+          timestamp: new Date()
+        });
+
         await conversation.save();
 
         // Update expert workStatus back to Active (non-blocking)

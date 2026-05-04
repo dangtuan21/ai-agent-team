@@ -151,12 +151,23 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
       }])
     }
 
+    const onConversationEnded = () => {
+      setActiveConversationId(null)
+      setMessages(prev => [...prev, {
+        id: `system-${Date.now()}`,
+        chatterType: ChatterType.Expert,
+        text: 'Expert has ended the conversation. You are now chatting with AI.',
+      }])
+    }
+
     socketService.on('conversation:started', onConversationStarted)
     socketService.on('message:receive', onMessageReceive)
+    socketService.on('conversation:ended', onConversationEnded)
 
     return () => {
       socketService.off('conversation:started', onConversationStarted)
       socketService.off('message:receive', onMessageReceive)
+      socketService.off('conversation:ended', onConversationEnded)
     }
   }, [isAuthenticated, token])
 
