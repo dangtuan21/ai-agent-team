@@ -11,7 +11,7 @@ interface Props {
   onClose: () => void
   expert: Expert | null
   pricingMode: Record<string, any> | null
-  onSubmit: (rating: number, paymentDecision: 'pay' | 'no-pay') => void
+  onSubmit: (rating: number, paymentDecision: 'yes' | 'no') => void
 }
 
 const hasHourlyRate = (pricingMode: Record<string, any> | null): boolean => {
@@ -20,7 +20,7 @@ const hasHourlyRate = (pricingMode: Record<string, any> | null): boolean => {
 
 export default function SessionCompletionModal({ isOpen, onClose, expert, pricingMode, onSubmit }: Props) {
   const [rating, setRating] = useState(0)
-  const [paymentDecision, setPaymentDecision] = useState<'pay' | 'no-pay' | null>(null)
+  const [paymentDecision, setPaymentDecision] = useState<'yes' | 'no' | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   if (!isOpen || !expert) return null
@@ -32,7 +32,7 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, pricin
       setIsSubmitting(true)
       setTimeout(() => {
         setIsSubmitting(false)
-        onSubmit(rating, paymentDecision || 'no-pay')
+        onSubmit(rating, paymentDecision || 'no')
       }, 1000)
     }
   }
@@ -91,9 +91,9 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, pricin
             </div>
             <div className="space-y-2">
               <button
-                onClick={() => setPaymentDecision('pay')}
+                onClick={() => setPaymentDecision('yes')}
                 className={`w-full p-3 rounded-lg border-2 transition-all ${
-                  paymentDecision === 'pay'
+                  paymentDecision === 'yes'
                     ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
                     : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                 }`}
@@ -112,9 +112,9 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, pricin
               </button>
 
               <button
-                onClick={() => setPaymentDecision('no-pay')}
+                onClick={() => setPaymentDecision('no')}
                 className={`w-full p-3 rounded-lg border-2 transition-all ${
-                  paymentDecision === 'no-pay'
+                  paymentDecision === 'no'
                     ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/20'
                     : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                 }`}

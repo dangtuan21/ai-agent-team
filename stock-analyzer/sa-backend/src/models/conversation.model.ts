@@ -12,6 +12,8 @@ export interface IConversation extends Document {
   status: 'waiting' | 'active' | 'closed';
   messages: IMessage[];
   pricingMode?: Record<string, any>;
+  review?: Record<string, any>;
+  payment?: Record<string, any>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,6 +34,8 @@ const ConversationSchema = new Schema<IConversation>({
   },
   messages: [MessageSchema],
   pricingMode: { type: Schema.Types.Mixed },
+  review: { type: Schema.Types.Mixed },
+  payment: { type: Schema.Types.Mixed },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });

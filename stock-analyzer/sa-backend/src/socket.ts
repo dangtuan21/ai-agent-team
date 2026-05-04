@@ -199,6 +199,16 @@ export function setupSocket(httpServer: HttpServer) {
       }
     });
 
+    // User submits session review
+    socket.on('conversation:review', async ({ conversationId, rating, paymentDecision }: {
+      conversationId: string; rating: number; paymentDecision: 'yes' | 'no';
+    }) => {
+      await ConversationModel.findByIdAndUpdate(conversationId, {
+        review: { rating },
+        payment: { paymentDecision, submittedAt: new Date() }
+      });
+    });
+
     socket.on('disconnect', () => {
       // Handle disconnect
     });

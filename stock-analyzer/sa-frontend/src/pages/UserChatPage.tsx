@@ -89,6 +89,7 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
   const [sessionExpert, setSessionExpert] = useState<{ id: string; name: string; email: string } | null>(null)
   const [sessionPricingMode, setSessionPricingMode] = useState<any>(null)
   const [showSessionComplete, setShowSessionComplete] = useState(false)
+  const sessionConversationId = useRef<string | null>(null)
   const myUserId = user?._id || ''
   const {
     currentSession,
@@ -140,6 +141,7 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
 
     const onConversationStarted = (data: any) => {
       setActiveConversationId(data.conversationId)
+      sessionConversationId.current = data.conversationId
       if (data.expert) {
         setSessionExpert({
           id: data.expert.id,
@@ -416,7 +418,11 @@ export default function UserChatPage({ initialQuery, onLogin }: Props) {
         onClose={() => setShowSessionComplete(false)}
         expert={sessionExpert ? { id: sessionExpert.id, name: sessionExpert.name, email: sessionExpert.email } : null}
         pricingMode={sessionPricingMode}
-        onSubmit={(_rating, _paymentDecision) => {
+        onSubmit={(rating, paymentDecision) => {
+          const convId = sessionConversationId.current
+          if (convId) {
+            socketService.getSocket()?.emit('conversation:review', { conversationId: convId, rating, paymentDecision })
+          }
           setShowSessionComplete(false)
         }}
       />
