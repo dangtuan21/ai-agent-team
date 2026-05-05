@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
 const UserSettingsSchema = new Schema({
-  userEmail: {
+  email: {
     type: String,
     required: true,
     unique: true
@@ -24,7 +24,7 @@ const UserSettingsSchema = new Schema({
 export const UserSettingsModel = mongoose.model('UserSettings', UserSettingsSchema);
 
 export interface UserSettings extends Document {
-  userEmail: string;
+  email: string;
   nickname?: string | null;
   pricingModes: {
     freeMode?: { enabled: boolean };

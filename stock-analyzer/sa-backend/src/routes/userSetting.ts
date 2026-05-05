@@ -17,9 +17,9 @@ export async function userSettingRoutes(fastify: FastifyInstance) {
       const workMap = new Map(allWorks.map(w => [w.user.email, w.workStatus]));
 
       const users = allSettings.map(settings => ({
-        userEmail: settings.userEmail,
+        email: settings.email,
         nickname: settings.nickname,
-        workStatus: workMap.get(settings.userEmail) || 'Away',
+        workStatus: workMap.get(settings.email) || 'Away',
         updatedAt: settings.updatedAt.toISOString(),
         pricingModes: settings.pricingModes
       }));

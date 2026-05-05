@@ -23,12 +23,12 @@ export async function userRoutes(fastify: FastifyInstance) {
 
       let users = await UserModel.find(userQuery).select('-password -password_hash');
 
-      const userEmails = users.map((u: any) => u.email);
+      const emails = users.map((u: any) => u.email);
       const settingsMap = new Map();
-      if (userEmails.length > 0) {
+      if (emails.length > 0) {
         const settings = await userSettingsService.getAllSettings();
         settings.forEach((s: any) => {
-          settingsMap.set(s.userEmail, {
+          settingsMap.set(s.email, {
             pricingModes: s.pricingModes,
             nickname: s.nickname
           });

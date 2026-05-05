@@ -39,7 +39,7 @@ export class AuthService {
     // Create work status entry for experts
     if (dto.role === Role.EXPERT) {
       const work = new WorkModel({
-        userEmail: dto.email,
+        email: dto.email,
         workStatus: WorkStatus.Away
       });
       await work.save();
@@ -68,14 +68,14 @@ export class AuthService {
 
     // For experts, get the nickname from UserSettings
     if (user.role === Role.EXPERT) {
-      const settings = await UserSettingsModel.findOne({ userEmail: user.email });
+      const settings = await UserSettingsModel.findOne({ email: user.email });
       if (settings && settings.nickname) {
         user.nickname = settings.nickname;
       }
 
       // Set work status to Active for experts on login
       await WorkModel.findOneAndUpdate(
-        { userEmail: user.email },
+        { email: user.email },
         { workStatus: WorkStatus.Active, updatedAt: new Date() }
       );
     }
@@ -100,7 +100,7 @@ export class AuthService {
 
     // For experts, get the nickname from UserSettings
     if (user.role === Role.EXPERT) {
-      const settings = await UserSettingsModel.findOne({ userEmail: email });
+      const settings = await UserSettingsModel.findOne({ email: email });
       if (settings && settings.nickname) {
         user.nickname = settings.nickname;
       }
@@ -131,7 +131,7 @@ export class AuthService {
   async logout(email: string, role: Role): Promise<void> {
     if (role === Role.EXPERT) {
       await WorkModel.findOneAndUpdate(
-        { userEmail: email },
+        { email: email },
         { workStatus: WorkStatus.Away, updatedAt: new Date() }
       );
     }

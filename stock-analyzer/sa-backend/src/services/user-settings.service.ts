@@ -2,7 +2,7 @@ import { UserSettingsModel, UserSettings } from '../schemas/user-settings.schema
 
 export class UserSettingsService {
   async getSettings(email: string): Promise<any> {
-    const settings = await UserSettingsModel.findOne({ userEmail: email });
+    const settings = await UserSettingsModel.findOne({ email: email });
     if (!settings) {
       throw new Error('User settings not found');
     }
@@ -22,7 +22,7 @@ export class UserSettingsService {
     }
 
     const settings = await UserSettingsModel.findOneAndUpdate(
-      { userEmail: email },
+      { email: email },
       updateData,
       { new: true, upsert: true }
     );
