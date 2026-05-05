@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react"
 import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
-import UserMenu from "../components/UserMenu"
+import UserHeader from "../components/UserHeader"
+import UserSidebar from "../components/UserSidebar"
 
 interface BillingRow {
   _id: string
@@ -33,10 +34,11 @@ function StarRating({ rating }: { rating?: number }) {
 }
 
 interface Props {
-  onBack: () => void
+  activePage: string
+  onNavigate: (page: string) => void
 }
 
-export default function UserBilling({ onBack }: Props) {
+export default function UserBilling({ activePage, onNavigate }: Props) {
   const { token } = useAuth()
   const [data, setData] = useState<BillingData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -53,37 +55,18 @@ export default function UserBilling({ onBack }: Props) {
   }, [token])
 
   return (
-    <div className="h-screen flex flex-col bg-gray-100 dark:bg-gray-900">
-      {/* Header */}
-      <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
-        <button onClick={onBack} className="flex items-center gap-2.5 cursor-pointer">
-          <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
-            <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
-          </div>
-          <h1
-            className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent"
-            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-          >
-            My Payments
-          </h1>
-        </button>
-        <div className="flex items-center gap-3 relative">
-          <UserMenu
-            displayName={user?.nickname || user?.email || ""}
-            onLogout={() => { logout(); window.location.href = "/" }}
-          />
-        </div>
-      </header>
+    <div className="flex h-screen bg-gray-100 dark:bg-gray-900">
+      <UserSidebar
+        activePage={activePage}
+        onNavigate={onNavigate}
+        onLogout={() => { logout(); window.location.href = "/" }}
+      />
+      <div className="flex-1 flex flex-col min-w-0">
+        <UserHeader displayName={user?.nickname || user?.email || ""} />
 
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-5xl mx-auto px-6 py-8">
-          {/* Back link */}
-          <button
-            onClick={onBack}
-            className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors mb-6 inline-flex items-center gap-1"
-          >
-            ← Back to Chat
-          </button>
+        <div className="flex-1 overflow-y-auto">
+          <div className="max-w-5xl mx-auto px-6 py-8">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">My Payments</h2>
 
           {loading ? (
             <div className="text-center py-12">
@@ -144,6 +127,7 @@ export default function UserBilling({ onBack }: Props) {
               </p>
             </>
           )}
+          </div>
         </div>
       </div>
     </div>

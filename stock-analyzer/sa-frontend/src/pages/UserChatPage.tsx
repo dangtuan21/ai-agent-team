@@ -9,7 +9,8 @@ import SymbolDetail from "../components/SymbolDetail"
 import SymbolTabs from "../components/SymbolTabs"
 import BottomToolbar from "../components/BottomToolbar"
 import SessionCompletionModal from "../components/SessionCompletionModal"
-import UserMenu from "../components/UserMenu"
+import UserHeader from "../components/UserHeader"
+import UserSidebar from "../components/UserSidebar"
 import type { Message, Analysis, Candle } from "../types"
 import { ChatterType } from "../types"
 
@@ -81,10 +82,11 @@ function MoonIcon() {
 interface Props {
   initialQuery?: string
   onLogin?: () => void
-  onBilling?: () => void
+  activePage: string
+  onNavigate: (page: string) => void
 }
 
-export default function UserChatPage({ initialQuery, onLogin, onBilling }: Props) {
+export default function UserChatPage({ initialQuery, onLogin, activePage, onNavigate }: Props) {
   const { theme, toggle } = useTheme()
   const { isAuthenticated, logout, user, token } = useAuth()
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
@@ -303,51 +305,60 @@ export default function UserChatPage({ initialQuery, onLogin, onBilling }: Props
   const suggestions = getSuggestions(selectedSymbol, symbolOrder)
 
   return (
-    <div className={`h-screen flex flex-col bg-gray-100 dark:bg-gray-900 transition-all duration-500 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"}`}>
-      {/* Header */}
-      <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
-            <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
-          </div>
-          <h1
-            className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent"
-            style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-          >
-            Stock Analyzer
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          {isAuthenticated ? (
-            <UserMenu
-              displayName={user?.email || ""}
-              items={[
-                { label: "Payments", onClick: () => onBilling?.() },
-              ]}
-              onLogout={handleLogout}
-            />
-          ) : (
-            onLogin && (
+    <div className={`flex h-screen bg-gray-100 dark:bg-gray-900 transition-all duration-500 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"}`}>
+      {isAuthenticated ? (
+        <UserSidebar
+          activePage={activePage}
+          onNavigate={onNavigate}
+          onLogout={handleLogout}
+        />
+      ) : null}
+      <div className="flex-1 flex flex-col min-w-0">
+        {isAuthenticated ? (
+          <UserHeader
+            displayName={user?.email || ""}
+            rightContent={
               <button
-                onClick={onLogin}
-                className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
+                onClick={toggle}
+                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               >
-                Sign In
+                {theme === "dark" ? <SunIcon /> : <MoonIcon />}
               </button>
-            )
-          )}
-          <button
-            onClick={toggle}
-            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          >
-            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-          </button>
-        </div>
-      </header>
+            }
+          />
+        ) : (
+          <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-emerald-500 flex items-center justify-center shadow-sm shrink-0">
+                <span className="text-white text-xs font-bold" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>S</span>
+              </div>
+              <h1
+                className="text-lg font-extrabold tracking-tight bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 bg-clip-text text-transparent"
+                style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
+              >
+                Stock Analyzer
+              </h1>
+            </div>
+            <div className="flex items-center gap-2">
+              {onLogin && (
+                <button onClick={onLogin} className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors">
+                  Sign In
+                </button>
+              )}
+              <button
+                onClick={toggle}
+                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              >
+                {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+              </button>
+            </div>
+          </header>
+        )}
 
-      {/* Four-column resizable main */}
-      <main className="flex-1 min-h-0 flex p-3 gap-0">
+        {/* Four-column resizable main */}
+        <main className="flex-1 min-h-0 flex p-3 gap-0">
         {/* Col 1: Chat */}
         <div style={{ width: chatW }} className="shrink-0 h-full">
           <ChatPanel
@@ -412,6 +423,7 @@ export default function UserChatPage({ initialQuery, onLogin, onBilling }: Props
           setShowSessionComplete(false)
         }}
       />
+      </div>
     </div>
   )
 }

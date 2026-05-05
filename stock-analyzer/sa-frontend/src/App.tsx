@@ -82,6 +82,15 @@ function AppContent() {
     return "chat"
   }
 
+  const handleUserNavigate = (page: string) => {
+    setShowUserBilling(page === "payments")
+  }
+
+  const getActiveUserPage = () => {
+    if (showUserBilling) return "payments"
+    return "chat"
+  }
+
   // Show Expert Settings page if requested
   if (showExpertSettings && isExpert) {
     return <ExpertSettingsPage
@@ -110,12 +119,19 @@ function AppContent() {
 
   // Show User Billing page if requested
   if (showUserBilling) {
-    return <UserBillingPage onBack={() => setShowUserBilling(false)} />
+    return <UserBillingPage
+      activePage={getActiveUserPage()}
+      onNavigate={handleUserNavigate}
+    />
   }
 
   // If there's an existing session, go directly to Home
   if (hasExistingSession) {
-    return <UserChatPage initialQuery={undefined} onBilling={() => setShowUserBilling(true)} />
+    return <UserChatPage
+      initialQuery={undefined}
+      activePage={getActiveUserPage()}
+      onNavigate={handleUserNavigate}
+    />
   }
 
   // Otherwise, show Landing page
@@ -129,7 +145,12 @@ function AppContent() {
     )
   }
 
-  return <UserChatPage initialQuery={initialQuery} onLogin={handleLoginFromHome} onBilling={() => setShowUserBilling(true)} />
+  return <UserChatPage
+    initialQuery={initialQuery}
+    onLogin={handleLoginFromHome}
+    activePage={getActiveUserPage()}
+    onNavigate={handleUserNavigate}
+  />
 }
 
 export default function App() {
