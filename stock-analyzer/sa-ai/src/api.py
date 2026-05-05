@@ -118,6 +118,28 @@ class AnalyzeResponse(BaseModel):
 
 # ── Routes ────────────────────────────────────────────────────────────────────
 
+@app.get("/api/price-history")
+async def price_history(symbol: str, period: str = "3mo"):
+    """Return OHLCV candle data for the given symbol."""
+    try:
+        from agents.base import STOCK_DATA_SERVER
+        data = await _mcp_call(STOCK_DATA_SERVER, "get_history", {"symbol": symbol.upper(), "period": period})
+        raw = data.get("data", data.get("candles", data.get("history", [])))
+        # Map yfinance format to frontend Candle format
+        candles = []
+        for r in raw:
+            candles.append({
+                "time": str(r.get("Date", r.get("time", ""))).split("T")[0] if r.get("Date") or r.get("time") else "",
+                "open": r.get("Open", r.get("open", 0)),
+                "high": r.get("High", r.get("high", 0)),
+                "low": r.get("Low", r.get("low", 0)),
+                "close": r.get("Close", r.get("close", 0)),
+            })
+        return candles
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.post("/analyze", response_model=AnalyzeResponse)
 async def analyze(req: AnalyzeRequest):
     if not req.query.strip():
