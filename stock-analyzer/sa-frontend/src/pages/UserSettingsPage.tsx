@@ -15,8 +15,13 @@ export default function UserSettingsPage({ activePage, onNavigate }: Props) {
   const { token, user, refreshUser, logout } = useAuth()
 
   useEffect(() => {
-    if (user?.nickname) setNickname(user.nickname)
-  }, [user])
+    fetch(`${API_BASE_URL}/api/user/settings`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(res => res.json())
+      .then(data => { if (data.nickname) setNickname(data.nickname) })
+      .catch(() => {})
+  }, [token])
 
   const handleSave = async () => {
     setSaving(true)

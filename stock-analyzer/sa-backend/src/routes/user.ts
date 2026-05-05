@@ -66,12 +66,13 @@ export async function userRoutes(fastify: FastifyInstance) {
   }, async (request, reply) => {
     try {
       const payload = request.user as any;
-      if (payload.role !== Role.EXPERT) {
-        return reply.status(403).send({ detail: 'Expert access required' });
+      const settings = await userSettingsService.getSettings(payload.email).catch(() => null);
+      let workStatus = 'Away';
+      if (payload.role === Role.EXPERT) {
+        const work = await expertService.getWorkStatus(payload.email).catch(() => ({ workStatus: 'Away' }));
+        workStatus = work.workStatus;
       }
-      const settings = await userSettingsService.getSettings(payload.email);
-      const workStatus = await expertService.getWorkStatus(payload.email).catch(() => ({ workStatus: 'Away' }));
-      return reply.send({ ...settings, workStatus: workStatus.workStatus });
+      return reply.send({ ...(settings || {}), workStatus });
     } catch (error: any) {
       return reply.status(400).send({ detail: error.message });
     }
