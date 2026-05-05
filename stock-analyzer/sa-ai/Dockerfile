@@ -10,6 +10,6 @@ COPY src/ ./src/
 
 ENV PYTHONPATH=src
 
-EXPOSE 7040
+EXPOSE 5040
 
-CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "7040"]
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "5040"]
