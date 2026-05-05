@@ -104,7 +104,7 @@ export function setupSocket(httpServer: HttpServer) {
 
       // Update expert workStatus to Busy (non-blocking)
       WorkModel.findOneAndUpdate(
-        { userEmail: socket.data.email },
+        { email: socket.data.email },
         { workStatus: WorkStatus.Busy }
       ).catch(() => {});
       
@@ -179,7 +179,7 @@ export function setupSocket(httpServer: HttpServer) {
         UserModel.findById(conversation.expertId).then(expert => {
           if (expert) {
             WorkModel.findOneAndUpdate(
-              { userEmail: expert.email },
+              { email: expert.email },
               { workStatus: WorkStatus.Active }
             ).catch(() => {});
           }

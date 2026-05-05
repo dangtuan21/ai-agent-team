@@ -21,7 +21,7 @@ export interface User {
 
 export interface Work {
   _id?: string;
-  userEmail: string;
+  email: string;
   workStatus: WorkStatus;
   updatedAt: Date;
 }

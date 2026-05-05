@@ -2,7 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 import { Work, WorkStatus } from '../types';
 
 const WorkSchema = new Schema<Work & Document>({
-  userEmail: {
+  email: {
     type: String,
     required: true,
     unique: true

@@ -8,6 +8,7 @@ import ExpertSettingsPage from "./pages/ExpertSettingsPage"
 import ExpertChatPage from "./pages/ExpertChatPage"
 import ExpertBillingPage from "./pages/ExpertBillingPage"
 import UserBillingPage from "./pages/UserBillingPage"
+import UserSettingsPage from "./pages/UserSettingsPage"
 
 function AppContent() {
   const [initialQuery, setInitialQuery] = useState<string | null>(null)
@@ -17,6 +18,7 @@ function AppContent() {
   const [showExpertSettings, setShowExpertSettings] = useState(false)
   const [showExpertBilling, setShowExpertBilling] = useState(false)
   const [showUserBilling, setShowUserBilling] = useState(false)
+  const [showUserSettings, setShowUserSettings] = useState(false)
   const { isAuthenticated, user, isExpert, isMember, logout } = useAuth()
 
   const handleLoginFromHome = () => {
@@ -84,9 +86,11 @@ function AppContent() {
 
   const handleUserNavigate = (page: string) => {
     setShowUserBilling(page === "payments")
+    setShowUserSettings(page === "settings")
   }
 
   const getActiveUserPage = () => {
+    if (showUserSettings) return "settings"
     if (showUserBilling) return "payments"
     return "chat"
   }
@@ -114,6 +118,14 @@ function AppContent() {
     return <ExpertChatPage
       activePage={getActiveExpertPage()}
       onNavigate={handleExpertNavigate}
+    />
+  }
+
+  // Show User Settings page if requested
+  if (showUserSettings) {
+    return <UserSettingsPage
+      activePage={getActiveUserPage()}
+      onNavigate={handleUserNavigate}
     />
   }
 

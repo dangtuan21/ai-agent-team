@@ -30,19 +30,28 @@ export async function userSettingRoutes(fastify: FastifyInstance) {
     }
   });
 
+  // Update nickname + pricing modes (any authenticated user)
   fastify.put('/api/usersetting/settings', {
-    onRequest: [fastify.authenticate],
-    schema: {
-      body: expertSettingsSchema
-    }
+    onRequest: [fastify.authenticate]
   }, async (request, reply) => {
     try {
       const payload = request.user as any;
-      if (payload.role !== Role.EXPERT) {
-        return reply.status(403).send({ detail: 'Expert access required' });
-      }
       const { nickname, pricingModes } = request.body as any;
       const settings = await userSettingsService.updateSettings(payload.email, { nickname, pricingModes });
+      return reply.send(settings);
+    } catch (error: any) {
+      return reply.status(400).send({ detail: error.message });
+    }
+  });
+
+  // Any authenticated user: update nickname
+  fastify.put('/api/user/nickname', {
+    onRequest: [fastify.authenticate]
+  }, async (request, reply) => {
+    try {
+      const payload = request.user as any;
+      const { nickname } = request.body as any;
+      const settings = await userSettingsService.updateSettings(payload.email, { nickname });
       return reply.send(settings);
     } catch (error: any) {
       return reply.status(400).send({ detail: error.message });

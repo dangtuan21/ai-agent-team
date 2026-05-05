@@ -5,7 +5,7 @@ import { WorkStatusDto, PriceRatesDto, Work, PriceRate, User, Role, WorkStatus }
 
 export class ExpertService {
   async getWorkStatus(email: string): Promise<Work> {
-    const work = await WorkModel.findOne({ userEmail: email });
+    const work = await WorkModel.findOne({ email });
     if (!work) {
       throw new Error('Work status not found');
     }
@@ -14,7 +14,7 @@ export class ExpertService {
 
   async updateWorkStatus(email: string, dto: WorkStatusDto): Promise<Work> {
     const work = await WorkModel.findOneAndUpdate(
-      { userEmail: email },
+      { email },
       { workStatus: dto.workStatus, updatedAt: new Date() },
       { new: true, upsert: true }
     ) as Work;
@@ -26,7 +26,7 @@ export class ExpertService {
     const result = [];
     
     for (const work of works) {
-      const user = await UserModel.findOne({ email: work.userEmail, role: Role.EXPERT });
+      const user = await UserModel.findOne({ email: work.email, role: Role.EXPERT });
       if (user) {
         result.push({
           user: user as User,
@@ -98,16 +98,16 @@ export class ExpertService {
     return { user, work, priceRate: cleanedPriceRate as any };
   }
 
-  async getAllExperts(): Promise<Array<{ userEmail: string; nickname: string | null; workStatus: string; updatedAt: string; pricingModes: Record<string, any>[] }>> {
+  async getAllExperts(): Promise<Array<{ email: string; nickname: string | null; workStatus: string; updatedAt: string; pricingModes: Record<string, any>[] }>> {
     const users = await UserModel.find({ role: Role.EXPERT });
     const result = [];
 
     for (const user of users) {
-      const work = await WorkModel.findOne({ userEmail: user.email });
+      const work = await WorkModel.findOne({ email: user.email });
       const priceRate = await PriceRateModel.findOne({ userEmail: user.email });
 
       result.push({
-        userEmail: user.email,
+        email: user.email,
         nickname: user.nickname || null,
         workStatus: work?.workStatus || 'Inactive',
         updatedAt: (work?.updatedAt || user.updatedAt).toISOString(),
