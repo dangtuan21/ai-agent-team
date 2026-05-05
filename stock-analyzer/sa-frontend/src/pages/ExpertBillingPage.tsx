@@ -4,6 +4,7 @@ import { API_BASE_URL } from "../config"
 import ExpertHeader from "../components/ExpertHeader"
 import ExpertSidebar from "../components/ExpertSidebar"
 import { WorkStatus } from "../types"
+import { useTheme } from "../hooks/useTheme"
 
 interface BillingRow {
   _id: string
@@ -47,6 +48,7 @@ export default function ExpertBilling({ activePage, onNavigate, onBack }: Props)
   const [loading, setLoading] = useState(true)
   const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const { user, logout } = useAuth()
+  const { theme, toggle } = useTheme()
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/expert/billing`, {
@@ -89,6 +91,15 @@ export default function ExpertBilling({ activePage, onNavigate, onBack }: Props)
           onWorkStatusChange={handleWorkStatusChange}
           displayName={user?.nickname || user?.email || ""}
           onLogoClick={onBack}
+          rightContent={
+            <button
+              onClick={toggle}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            >
+              {theme === "dark" ? "☀" : "☾"}
+            </button>
+          }
         />
 
         <div className="flex-1 overflow-y-auto">

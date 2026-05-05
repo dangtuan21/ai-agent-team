@@ -7,6 +7,7 @@ import ExpertHeader from "../components/ExpertHeader"
 import ExpertSidebar from "../components/ExpertSidebar"
 import type { Message } from "../types"
 import { WorkStatus, ChatterType } from "../types"
+import { useTheme } from "../hooks/useTheme"
 
 interface WaitingUser {
   conversationId: string
@@ -25,6 +26,7 @@ export default function ExpertChatPage({ activePage, onNavigate }: ExpertChatPag
   const [input, setInput] = useState("")
   const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const { token, user, logout } = useAuth()
+  const { theme, toggle } = useTheme()
 
   const myUserId: string = user?._id || ''
 
@@ -147,6 +149,15 @@ export default function ExpertChatPage({ activePage, onNavigate }: ExpertChatPag
           workStatus={workStatus}
           onWorkStatusChange={handleWorkStatusChange}
           displayName={user?.nickname || user?.email || ""}
+          rightContent={
+            <button
+              onClick={toggle}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            >
+              {theme === "dark" ? "☀" : "☾"}
+            </button>
+          }
         />
 
         {/* Main Content */}

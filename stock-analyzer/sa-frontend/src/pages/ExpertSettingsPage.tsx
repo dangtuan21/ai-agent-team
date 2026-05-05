@@ -4,6 +4,7 @@ import { API_BASE_URL } from "../config"
 import ExpertHeader from "../components/ExpertHeader"
 import ExpertSidebar from "../components/ExpertSidebar"
 import { WorkStatus } from "../types"
+import { useTheme } from "../hooks/useTheme"
 
 interface ExpertSettingsPageProps {
   activePage: string
@@ -17,6 +18,7 @@ export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: E
   const [saving, setSaving] = useState(false)
   const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const { token, user, refreshUser, logout } = useAuth()
+  const { theme, toggle } = useTheme()
 
   const fetchSettings = async () => {
     try {
@@ -150,6 +152,15 @@ export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: E
           onWorkStatusChange={handleWorkStatusChange}
           displayName={user?.nickname || user?.email || ""}
           onLogoClick={onBack}
+          rightContent={
+            <button
+              onClick={toggle}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            >
+              {theme === "dark" ? "☀" : "☾"}
+            </button>
+          }
         />
 
         <div className="flex-1 overflow-y-auto">
@@ -221,14 +232,7 @@ export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: E
         </div>
 
         {/* Save Button */}
-        <div className="flex justify-end gap-3">
-          <button
-            onClick={() => onBack?.()}
-            disabled={saving}
-            className="px-6 py-2 rounded-lg font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            Cancel
-          </button>
+        <div className="flex justify-end">
           <button
             onClick={handleSave}
             disabled={saving}

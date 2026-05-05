@@ -66,13 +66,13 @@ export class AuthService {
       throw new Error('Invalid credentials');
     }
 
-    // For experts, get the nickname from UserSettings
-    if (user.role === Role.EXPERT) {
-      const settings = await UserSettingsModel.findOne({ email: user.email });
-      if (settings && settings.nickname) {
-        user.nickname = settings.nickname;
-      }
+    // Get nickname from UserSettings for all users
+    const settings = await UserSettingsModel.findOne({ email: user.email }).catch(() => null);
+    if (settings?.nickname) {
+      user.nickname = settings.nickname;
+    }
 
+    if (user.role === Role.EXPERT) {
       // Set work status to Active for experts on login
       await WorkModel.findOneAndUpdate(
         { email: user.email },
@@ -98,12 +98,10 @@ export class AuthService {
       throw new Error('User not found');
     }
 
-    // For experts, get the nickname from UserSettings
-    if (user.role === Role.EXPERT) {
-      const settings = await UserSettingsModel.findOne({ email: email });
-      if (settings && settings.nickname) {
-        user.nickname = settings.nickname;
-      }
+    // Get nickname from UserSettings for all users
+    const settings = await UserSettingsModel.findOne({ email }).catch(() => null);
+    if (settings?.nickname) {
+      user.nickname = settings.nickname;
     }
 
     return user;

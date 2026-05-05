@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { WorkStatus } from "../types"
 
 interface Props {
@@ -5,9 +6,10 @@ interface Props {
   onWorkStatusChange: (status: WorkStatus) => void
   displayName: string
   onLogoClick?: () => void
+  rightContent?: ReactNode
 }
 
-export default function ExpertHeader({ workStatus, onWorkStatusChange, displayName, onLogoClick }: Props) {
+export default function ExpertHeader({ workStatus, onWorkStatusChange, displayName, onLogoClick, rightContent }: Props) {
   return (
     <header className="shrink-0 h-14 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between px-6">
       {onLogoClick ? (
@@ -64,6 +66,7 @@ export default function ExpertHeader({ workStatus, onWorkStatusChange, displayNa
         <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
           Hi {displayName}
         </span>
+        {rightContent}
       </div>
     </header>
   )
