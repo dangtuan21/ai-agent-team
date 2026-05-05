@@ -26,17 +26,6 @@ export interface Work {
   updatedAt: Date;
 }
 
-export interface PriceRate {
-  _id?: string;
-  userEmail: string;
-  pricingModes: PricingMode[];
-}
-
-export interface PricingMode {
-  mode: 'free' | 'hourly' | 'project';
-  hourlyRate?: number;
-}
-
 export interface RegisterDto {
   email: string;
   password: string;
@@ -56,10 +45,6 @@ export interface UpdateNicknameDto {
 
 export interface WorkStatusDto {
   workStatus: WorkStatus;
-}
-
-export interface PriceRatesDto {
-  pricingModes: PricingMode[];
 }
 
 export interface AnalyzeDto {
