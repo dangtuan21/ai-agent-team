@@ -8,6 +8,10 @@ export default defineConfig({
     proxy: {
       "/api/price-history": "http://localhost:5040",
       "/api": "http://localhost:3040",
+      "/socket.io": {
+        target: "http://localhost:3040",
+        ws: true,
+      },
     },
   },
 })
