@@ -11,6 +11,7 @@ export class UserSettingsService {
 
   async updateSettings(email: string, data: { nickname?: string; pricingModes?: any }): Promise<any> {
     const updateData: any = {
+      email,
       updatedAt: new Date()
     };
 
@@ -22,7 +23,7 @@ export class UserSettingsService {
     }
 
     const settings = await UserSettingsModel.findOneAndUpdate(
-      { email: email },
+      { email },
       updateData,
       { new: true, upsert: true }
     );
