@@ -11,17 +11,31 @@ export class StripeService {
     this.platformFeePercent = parseInt(process.env.PLATFORM_FEE_PERCENT || '20');
   }
 
-  // Create a customer for a user
   async createCustomer(email: string, name?: string): Promise<string> {
-    const customer = await this.stripe.customers.create({
-      email,
-      name,
-    });
+    const customer = await this.stripe.customers.create({ email, name });
     return customer.id;
   }
 
-  // Create a payment intent (pre-authorization)
+  // Create an unconfirmed PaymentIntent (frontend confirms with card)
   async createPaymentIntent(
+    amount: number,
+    currency: string,
+    customerId: string,
+    description: string
+  ) {
+    return await this.stripe.paymentIntents.create({
+      amount,
+      currency,
+      customer: customerId,
+      description,
+      metadata: {
+        platform_fee_percent: this.platformFeePercent.toString(),
+      },
+    });
+  }
+
+  // Charge customer directly (used when user says "yes" to pay)
+  async chargeCustomer(
     amount: number, // in cents
     currency: string,
     customerId: string,
@@ -32,39 +46,19 @@ export class StripeService {
       currency,
       customer: customerId,
       description,
-      capture_method: 'manual', // We'll capture later
+      confirm: true,
+      off_session: true,
       metadata: {
         platform_fee_percent: this.platformFeePercent.toString(),
       },
     });
   }
 
-  // Capture a payment intent (user said "yes")
-  async capturePaymentIntent(paymentIntentId: string) {
-    return await this.stripe.paymentIntents.capture(paymentIntentId);
+  async retrievePaymentIntent(id: string) {
+    return await this.stripe.paymentIntents.retrieve(id);
   }
 
-  // Cancel a payment intent (user said "no")
-  async cancelPaymentIntent(paymentIntentId: string) {
-    return await this.stripe.paymentIntents.cancel(paymentIntentId);
-  }
-
-  // Simple charge (if we want direct charge instead of pre-auth)
-  async createCharge(
-    amount: number,
-    currency: string,
-    customerId: string,
-    description: string
-  ) {
-    return await this.stripe.charges.create({
-      amount,
-      currency,
-      customer: customerId,
-      description,
-    });
-  }
-
-  // Setup payment method for user
+  // Setup payment method for user (returns client secret for Stripe Elements)
   async setupPaymentMethod(customerId: string) {
     const setupIntent = await this.stripe.setupIntents.create({
       customer: customerId,
@@ -73,7 +67,6 @@ export class StripeService {
     return setupIntent.client_secret;
   }
 
-  // Verify webhook signature
   verifyWebhookSignature(payload: any, signature: string) {
     return this.stripe.webhooks.constructEvent(
       payload,

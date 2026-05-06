@@ -9,6 +9,7 @@ import SymbolDetail from "../components/SymbolDetail"
 import SymbolTabs from "../components/SymbolTabs"
 import BottomToolbar from "../components/BottomToolbar"
 import SessionCompletionModal from "../components/SessionCompletionModal"
+import PaymentSetupModal from "../components/PaymentSetupModal"
 import UserHeader from "../components/UserHeader"
 import UserSidebar from "../components/UserSidebar"
 import type { Message, Analysis, Candle } from "../types"
@@ -93,7 +94,11 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
   const [sessionExpert, setSessionExpert] = useState<{ id: string; name: string; email: string } | null>(null)
   const [sessionPricingMode, setSessionPricingMode] = useState<any>(null)
   const [showSessionComplete, setShowSessionComplete] = useState(false)
+  const [showPaymentSetup, setShowPaymentSetup] = useState(false)
+  const [paymentClientSecret, setPaymentClientSecret] = useState<string>("")
+  const [pendingPaymentAmount, setPendingPaymentAmount] = useState<number>(0)
   const sessionConversationId = useRef<string | null>(null)
+  const pendingReviewRef = useRef<{ rating: number; paymentDecision: 'yes' | 'no' } | null>(null)
   const myUserId = user?._id || ''
   const {
     currentSession,
@@ -181,10 +186,27 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
     socketService.on('message:receive', onMessageReceive)
     socketService.on('conversation:ended', onConversationEnded)
 
+    // Payment-related events
+    const onPaymentSetupRequired = (data: any) => {
+      setPendingPaymentAmount(data.amount || 0)
+      setPaymentClientSecret("")
+      setShowPaymentSetup(true)
+    }
+    const onPaymentRequired = (data: any) => {
+      setPendingPaymentAmount(data.amount || 0)
+      setPaymentClientSecret(data.clientSecret || "")
+      setShowPaymentSetup(true)
+    }
+
+    socketService.on('payment:setup_required', onPaymentSetupRequired)
+    socketService.on('payment:required', onPaymentRequired)
+
     return () => {
       socketService.off('conversation:started', onConversationStarted)
       socketService.off('message:receive', onMessageReceive)
       socketService.off('conversation:ended', onConversationEnded)
+      socketService.off('payment:setup_required', onPaymentSetupRequired)
+      socketService.off('payment:required', onPaymentRequired)
     }
   }, [isAuthenticated, token])
 
@@ -417,11 +439,34 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
         pricingMode={sessionPricingMode}
         onSubmit={(rating, paymentDecision) => {
           const convId = sessionConversationId.current
-          if (convId) {
-            socketService.getSocket()?.emit('conversation:review', { conversationId: convId, rating, paymentDecision })
+          // Save review for retry if payment setup needed
+          pendingReviewRef.current = { rating, paymentDecision }
+
+          const socket = socketService.getSocket()
+          if (convId && socket) {
+            socket.emit('conversation:review', { conversationId: convId, rating, paymentDecision })
           }
           setShowSessionComplete(false)
         }}
+      />
+
+      <PaymentSetupModal
+        isOpen={showPaymentSetup}
+        onClose={() => setShowPaymentSetup(false)}
+        onSuccess={() => {
+          setShowPaymentSetup(false)
+          // If payment was made, notify backend to verify
+          if (paymentClientSecret) {
+            const socket = socketService.getSocket()
+            if (socket) {
+              socket.emit('payment:confirmed', {
+                conversationId: sessionConversationId.current
+              })
+            }
+          }
+        }}
+        clientSecret={paymentClientSecret || undefined}
+        amount={pendingPaymentAmount}
       />
       </div>
     </div>

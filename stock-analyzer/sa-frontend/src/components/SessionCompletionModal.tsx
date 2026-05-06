@@ -28,12 +28,21 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, pricin
   const hourly = hasHourlyRate(pricingMode)
 
   const handleSubmit = () => {
+    console.log('SessionCompletionModal handleSubmit called')
+    console.log('Rating:', rating)
+    console.log('Hourly:', hourly)
+    console.log('Payment decision:', paymentDecision)
+
     if (rating > 0 && (hourly ? paymentDecision : true)) {
+      console.log('Validation passed, submitting...')
       setIsSubmitting(true)
       setTimeout(() => {
+        console.log('Timeout complete, calling onSubmit')
         setIsSubmitting(false)
         onSubmit(rating, paymentDecision || 'no')
       }, 1000)
+    } else {
+      console.log('Validation failed: rating=', rating, 'hourly=', hourly, 'paymentDecision=', paymentDecision)
     }
   }
 
@@ -145,6 +154,7 @@ export default function SessionCompletionModal({ isOpen, onClose, expert, pricin
             Report an issue
           </button>
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={!rating || (hourly && !paymentDecision) || isSubmitting}
             className="flex-1 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-400 text-white transition-colors flex items-center justify-center gap-2"

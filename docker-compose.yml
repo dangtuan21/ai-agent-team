@@ -17,6 +17,8 @@ services:
   sa-frontend:
     build:
       context: ./stock-analyzer/sa-frontend
+      args:
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-pk_test_TYooMQauvdEDq54NiTphI7jx}
     container_name: sa-frontend
     ports:
       - "6040:80"

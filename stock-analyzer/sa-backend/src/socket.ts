@@ -56,6 +56,20 @@ export function setupSocket(httpServer: HttpServer) {
         ...(pricingMode ? { pricingMode } : {})
       });
 
+      // For paid sessions, check if user has payment method
+      if (pricingMode?.hourlyRateMode) {
+        const UserModel = (await import('./schemas/user.schema')).UserModel;
+        const user = await UserModel.findById(userId);
+
+        if (!user || !(user as any).stripeCustomerId) {
+          console.log(`[socket] User ${userId} needs payment setup`);
+          socket.emit('payment:setup_required', {
+            conversationId: conversation._id,
+            amount: pricingMode.hourlyRateMode
+          });
+        }
+      }
+
       socket.join(`conv_${conversation._id}`);
       socket.join(`user_${userId}`);
       
@@ -204,8 +218,12 @@ export function setupSocket(httpServer: HttpServer) {
     socket.on('conversation:review', async ({ conversationId, rating, paymentDecision }: {
       conversationId: string; rating: number; paymentDecision: 'yes' | 'no';
     }) => {
+      console.log(`[socket] conversation:review received:`, { conversationId, rating, paymentDecision, socketId: socket.id });
       const conversation = await ConversationModel.findById(conversationId);
-      if (!conversation) return;
+      if (!conversation) {
+        console.log(`[socket] conversation not found: ${conversationId}`);
+        return;
+      }
 
       // Update review and payment decision
       conversation.review = { rating };
@@ -215,60 +233,95 @@ export function setupSocket(httpServer: HttpServer) {
         submittedAt: new Date()
       };
 
-      // Handle Stripe payment if user says "yes" and has hourly rate
+      // Handle Stripe payment: create PaymentIntent, frontend confirms it
       if (paymentDecision === 'yes' && conversation.pricingMode?.hourlyRateMode) {
+        console.log(`[socket] Creating PaymentIntent for: ${conversationId}, rate: $${conversation.pricingMode.hourlyRateMode}/hr`);
+
         try {
+          const UserModel = (await import('./schemas/user.schema')).UserModel;
+          const user = await UserModel.findById(conversation.userId);
+
           const stripeService = new StripeService();
-          const paymentIntentId = conversation.payment?.stripePaymentIntentId;
+          const amountCents = Math.round(conversation.pricingMode.hourlyRateMode * 100);
 
-          if (paymentIntentId) {
-            // Capture the pre-authorized payment
-            await stripeService.capturePaymentIntent(paymentIntentId);
-
-            conversation.payment = {
-              ...conversation.payment,
-              status: 'captured',
-              capturedAt: new Date()
-            };
-
-            // Notify expert about payment
-            const expertSocket = Array.from(io.sockets.sockets.values()).find(
-              (s: any) => s.data.userId === conversation.expertId.toString()
-            );
-            if (expertSocket) {
-              expertSocket.emit('expert:payment_received', {
-                conversationId,
-                amount: conversation.pricingMode.hourlyRateMode,
-                capturedAt: new Date()
-              });
-            }
+          // Create stripe customer if needed
+          let customerId = (user as any)?.stripeCustomerId;
+          if (!customerId && user) {
+            customerId = await stripeService.createCustomer(user.email, user.nickname);
+            (user as any).stripeCustomerId = customerId;
+            await user.save();
           }
+
+          // Create PaymentIntent (NOT confirmed - frontend will confirm with card)
+          const paymentIntent = await stripeService.createPaymentIntent(
+            amountCents,
+            'usd',
+            customerId,
+            `Expert session ${conversationId}`
+          );
+
+          console.log(`[socket] PaymentIntent created: ${paymentIntent.id}`);
+
+          conversation.payment = {
+            ...conversation.payment,
+            stripePaymentIntentId: paymentIntent.id,
+            amount: conversation.pricingMode.hourlyRateMode,
+            status: 'awaiting_payment'
+          };
+          await conversation.save();
+
+          // Send client secret to frontend so user can enter card
+          socket.emit('payment:required', {
+            conversationId,
+            clientSecret: paymentIntent.client_secret,
+            amount: conversation.pricingMode.hourlyRateMode
+          });
+
         } catch (error: any) {
-          console.error('Stripe payment capture error:', error);
-          // Still save the review, but payment failed
+          console.error(`[socket] PaymentIntent creation failed:`, error.message);
           conversation.payment = {
             ...conversation.payment,
             status: 'failed',
             error: error?.message || 'Payment failed'
           };
         }
-      } else if (paymentDecision === 'no' && conversation.payment?.stripePaymentIntentId) {
-        try {
-          const stripeService = new StripeService();
-          // Cancel the pre-authorized payment
-          await stripeService.cancelPaymentIntent(conversation.payment.stripePaymentIntentId);
-
-          conversation.payment = {
-            ...conversation.payment,
-            status: 'canceled',
-            canceledAt: new Date()
-          };
-        } catch (error: any) {
-          console.error('Stripe payment cancel error:', error);
-        }
       }
 
       await conversation.save();
+    });
+
+    // Frontend confirms payment was made via Stripe
+    socket.on('payment:confirmed', async ({ conversationId }: { conversationId: string }) => {
+      console.log(`[socket] payment:confirmed for ${conversationId}`);
+      const conversation = await ConversationModel.findById(conversationId);
+      if (!conversation) return;
+
+      const piId = conversation.payment?.stripePaymentIntentId;
+      if (!piId) return;
+
+      try {
+        const stripeService = new StripeService();
+        const pi = await stripeService.retrievePaymentIntent(piId);
+
+        if (pi.status === 'succeeded') {
+          console.log(`[socket] Payment verified: ${pi.id}`);
+          conversation.payment = {
+            ...conversation.payment,
+            status: 'paid',
+            paidAt: new Date()
+          };
+          await conversation.save();
+
+          io.to(`expert_${conversation.expertId}`).emit('expert:payment_received', {
+            conversationId,
+            amount: conversation.pricingMode?.hourlyRateMode
+          });
+        } else {
+          console.log(`[socket] Payment not yet succeeded, status: ${pi.status}`);
+        }
+      } catch (err: any) {
+        console.error(`[socket] Failed to verify payment:`, err.message);
+      }
     });
 
     socket.on('disconnect', () => {
