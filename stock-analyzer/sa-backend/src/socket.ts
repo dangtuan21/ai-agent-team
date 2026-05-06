@@ -6,6 +6,7 @@ import jwt from 'jsonwebtoken';
 import { UserModel } from './schemas/user.schema';
 import { WorkModel } from './schemas/work.schema';
 import { WorkStatus } from './types';
+import { StripeService } from './services/stripe.service';
 
 export function setupSocket(httpServer: HttpServer) {
   const io = new Server(httpServer, {
@@ -35,7 +36,7 @@ export function setupSocket(httpServer: HttpServer) {
         }
         
         socket.emit('authenticated', { success: true });
-      } catch (error) {
+      } catch (error: any) {
         socket.emit('authenticated', { success: false });
         socket.disconnect();
       }
@@ -203,10 +204,71 @@ export function setupSocket(httpServer: HttpServer) {
     socket.on('conversation:review', async ({ conversationId, rating, paymentDecision }: {
       conversationId: string; rating: number; paymentDecision: 'yes' | 'no';
     }) => {
-      await ConversationModel.findByIdAndUpdate(conversationId, {
-        review: { rating },
-        payment: { paymentDecision, submittedAt: new Date() }
-      });
+      const conversation = await ConversationModel.findById(conversationId);
+      if (!conversation) return;
+
+      // Update review and payment decision
+      conversation.review = { rating };
+      conversation.payment = {
+        ...conversation.payment,
+        paymentDecision,
+        submittedAt: new Date()
+      };
+
+      // Handle Stripe payment if user says "yes" and has hourly rate
+      if (paymentDecision === 'yes' && conversation.pricingMode?.hourlyRateMode) {
+        try {
+          const stripeService = new StripeService();
+          const paymentIntentId = conversation.payment?.stripePaymentIntentId;
+
+          if (paymentIntentId) {
+            // Capture the pre-authorized payment
+            await stripeService.capturePaymentIntent(paymentIntentId);
+
+            conversation.payment = {
+              ...conversation.payment,
+              status: 'captured',
+              capturedAt: new Date()
+            };
+
+            // Notify expert about payment
+            const expertSocket = Array.from(io.sockets.sockets.values()).find(
+              (s: any) => s.data.userId === conversation.expertId.toString()
+            );
+            if (expertSocket) {
+              expertSocket.emit('expert:payment_received', {
+                conversationId,
+                amount: conversation.pricingMode.hourlyRateMode,
+                capturedAt: new Date()
+              });
+            }
+          }
+        } catch (error: any) {
+          console.error('Stripe payment capture error:', error);
+          // Still save the review, but payment failed
+          conversation.payment = {
+            ...conversation.payment,
+            status: 'failed',
+            error: error?.message || 'Payment failed'
+          };
+        }
+      } else if (paymentDecision === 'no' && conversation.payment?.stripePaymentIntentId) {
+        try {
+          const stripeService = new StripeService();
+          // Cancel the pre-authorized payment
+          await stripeService.cancelPaymentIntent(conversation.payment.stripePaymentIntentId);
+
+          conversation.payment = {
+            ...conversation.payment,
+            status: 'canceled',
+            canceledAt: new Date()
+          };
+        } catch (error: any) {
+          console.error('Stripe payment cancel error:', error);
+        }
+      }
+
+      await conversation.save();
     });
 
     socket.on('disconnect', () => {

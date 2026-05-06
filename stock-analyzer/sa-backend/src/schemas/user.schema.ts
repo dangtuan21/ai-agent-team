@@ -35,6 +35,12 @@ const UserSchema = new Schema({
   updatedAt: {
     type: Date,
     default: Date.now
+  },
+  stripeCustomerId: {
+    type: String,
+    required: false,
+    unique: true,
+    sparse: true
   }
 });
 

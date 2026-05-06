@@ -1,0 +1,83 @@
+name: deploy-lightsail
+description: Deploy AI Agent Team to AWS Lightsail with interactive wizard
+version: 1.0.0
+author: Claude Code
+
+commands:
+  - name: deploy
+    description: Deploy the full application to AWS Lightsail
+    usage: deploy [server-name]
+    options:
+      - name: server
+        description: Server name from config or IP address
+        required: false
+      - name: key
+        description: Path to SSH key file
+        required: false
+      - name: mode
+        description: Deployment mode (full, update, config, rollback)
+        required: false
+        default: full
+      - name: env
+        description: Environment (staging, production)
+        required: false
+        default: production
+      - name: domain
+        description: Custom domain name
+        required: false
+
+  - name: list-servers
+    description: List configured deployment servers
+    usage: list-servers
+
+  - name: add-server
+    description: Add a new server configuration
+    usage: add-server <name> <ip> [key-path]
+
+  - name: check-health
+    description: Check health of deployed services
+    usage: check-health <server-name>
+
+  - name: view-logs
+    description: View logs from deployed services
+    usage: view-logs <server-name> [service]
+
+  - name: rollback
+    description: Rollback to previous deployment
+    usage: rollback <server-name>
+
+  - name: setup-ssl
+    description: Setup SSL certificates with Let's Encrypt
+    usage: setup-ssl <server-name> <domain>
+
+dependencies:
+  - docker
+  - docker-compose
+  - rsync
+  - ssh
+
+files:
+  - deploy.sh
+  - config/servers.json
+  - config/staging.env
+  - config/production.env
+  - templates/nginx-domain.conf.template
+  - templates/docker-compose.yml.template
+  - utils/health-check.sh
+  - utils/rollback.sh
+  - utils/ssl-setup.sh
+
+permissions:
+  bash:
+    - ssh
+    - scp
+    - rsync
+    - docker
+    - docker-compose
+    - certbot
+    - systemctl
+  read:
+    - .env
+    - .pem
+  write:
+    - config/servers.json

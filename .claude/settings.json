@@ -1,0 +1,55 @@
+{
+  "permissions": {
+    "Bash": {
+      "allowedCommands": [
+        "npm install",
+        "npm run dev",
+        "npm run build",
+        "npm test",
+        "pip install",
+        "python -m venv",
+        "source venv/bin/activate",
+        "uvicorn",
+        "docker-compose",
+        "docker",
+        "git status",
+        "git diff",
+        "git log",
+        "find",
+        "grep",
+        "ls",
+        "cd",
+        "pwd",
+        "mkdir",
+        "cp",
+        "mv",
+        "rm"
+      ]
+    },
+    "WebFetch": {
+      "allowedDomains": [
+        "github.com",
+        "docs.anthropic.com",
+        "fastify.io",
+        "fastapi.tiangolo.com",
+        "react.dev",
+        "nodejs.org",
+        "python.org",
+        "mongodb.com",
+        "docker.com",
+        "aws.amazon.com"
+      ]
+    }
+  },
+  "hooks": {
+    "onStart": "echo 'Starting Claude Code session for AI Agent Team project'",
+    "onExit": "echo 'Exiting AI Agent Team project session'"
+  },
+  "defaultModel": "anthropic/deepseek/deepseek-v4-pro",
+  "projectDescription": "Multi-agent AI system for stock analysis with expert consultation features",
+  "workflow": {
+    "preferredApproach": "planning",
+    "autoCreateTodo": true,
+    "askBeforeDestructive": true
+  }
+}
