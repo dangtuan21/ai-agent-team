@@ -37,6 +37,7 @@ services:
       context: ./stock-analyzer/sa-frontend
       args:
         API_BASE_URL: ${API_BASE_URL:-http://localhost:3040}
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-pk_test_TYooMQauvdEDq54NiTphI7jx}
     container_name: sa-frontend
     ports:
       - "6040:80"

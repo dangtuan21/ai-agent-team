@@ -89,7 +89,9 @@ scp -i "$KEY" -o StrictHostKeyChecking=no "$SCRIPT_DIR/docker-compose.yml" "$SER
 
 # Step 5: Build and start containers
 echo "==> Step 5: Building and starting containers..."
-ssh -i "$KEY" "$SERVER" "cd /home/admin && sudo docker compose build --build-arg API_BASE_URL=http://$SERVER_IP:3040 && sudo docker compose up -d"
+# Read Stripe publishable key from local .env (if exists)
+STRIPE_KEY=$(grep VITE_STRIPE_PUBLISHABLE_KEY "$PROJECT_DIR/stock-analyzer/sa-frontend/.env" 2>/dev/null | cut -d'=' -f2 || echo "")
+ssh -i "$KEY" "$SERVER" "cd /home/admin && sudo docker compose build --build-arg API_BASE_URL=http://$SERVER_IP:3040 --build-arg VITE_STRIPE_PUBLISHABLE_KEY=${STRIPE_KEY:-pk_test_TYooMQauvdEDq54NiTphI7jx} && sudo docker compose up -d"
 
 # Step 6: Wait for containers to be healthy
 echo "==> Step 6: Waiting for containers to start..."
