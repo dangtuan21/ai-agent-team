@@ -41,6 +41,13 @@ Frontend → sa-backend (Port 3040)
 |---|---|---|
 | `/api/ai/analyze` | POST | Proxy AI analysis request to sa-ai service |
 
+### Payments (Stripe)
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/payment/setup` | POST | Create Stripe SetupIntent, returns client secret |
+| `/api/payment/methods` | GET | Check if user has payment method on file |
+| `/api/payment/webhook` | POST | Stripe webhook event handler |
+
 ---
 
 ## Stack
@@ -50,6 +57,7 @@ Frontend → sa-backend (Port 3040)
 - **JWT** (@fastify/jwt) - Authentication tokens
 - **bcrypt** - Password hashing
 - **Axios** - HTTP client for proxying to sa-ai
+- **Stripe** - Payment processing for expert marketplace (PaymentIntents, SetupIntents)
 - **JSON Schema** - Request validation
 
 ---
@@ -107,6 +115,11 @@ npm run dev
 | `MONGODB_URL` | ✅ | MongoDB connection string |
 | `SA_AI_URL` | — | sa-ai service URL (default: http://sa-ai:8000 for Docker) |
 | `JWT_SECRET` | ✅ | Secret key for JWT token signing |
+| `STRIPE_SECRET_KEY` | ✅* | Stripe secret key (test: `sk_test_...`) |
+| `STRIPE_WEBHOOK_SECRET` | — | Stripe webhook signing secret |
+| `PLATFORM_FEE_PERCENT` | — | Platform fee percentage (default: 20) |
+
+*Required for paid expert sessions
 
 ---
 

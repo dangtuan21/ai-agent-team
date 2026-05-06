@@ -64,8 +64,11 @@ User clicks "Talk to an Expert"
 ```
 
 ### Expert Chat & Session Billing
+- **Stripe Integration** — real credit card processing for paid expert sessions
 - **Session Timer** — tracks elapsed time during active expert conversations
-- **Session Complete Dialog** — when the expert ends the chat, the user sees a summary with session duration, cost calculation (hours × hourly rate), star rating, and payment decision (Happy to pay / Not for now)
+- **Session Complete Dialog** — when the expert ends the chat, the user sees a summary with star rating and payment decision (Happy to pay / Not for now)
+- **Secure Checkout** — Stripe PaymentElement handles card entry; card details never touch our servers
+- Payments processed via `PaymentIntent` with immediate confirmation
 - Pricing modes saved per conversation, stored in MongoDB
 
 ### UI
@@ -207,6 +210,9 @@ docker compose up -d
 | `/api/expert/all` | GET | List all experts |
 | `/api/expert/pricerates` | GET/PUT | Get/set pricing modes |
 | `/api/ai/analyze` | POST | Proxy AI analysis to sa-ai |
+| `/api/payment/setup` | POST | Setup payment method via Stripe |
+| `/api/payment/methods` | GET | Check if user has payment method on file |
+| `/api/payment/webhook` | POST | Stripe webhook endpoint |
 
 ### sa-ai (Port 7040)
 
@@ -234,9 +240,15 @@ docker compose up -d
 | `MONGODB_URL` | Yes | MongoDB connection string |
 | `JWT_SECRET` | Yes | JWT signing secret |
 | `SA_AI_URL` | No | sa-ai URL (default: `http://sa-ai:8000` for Docker) |
+| `STRIPE_SECRET_KEY` | Yes* | Stripe secret key (`sk_test_...` for test mode) |
+| `STRIPE_WEBHOOK_SECRET` | No | Stripe webhook signing secret |
+| `PLATFORM_FEE_PERCENT` | No | Platform fee % (default: 20) |
+
+*Required for paid expert sessions
 
 ### sa-frontend
 
 | Variable | Default | Description |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:3040` | Backend base URL |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | — | Stripe publishable key (`pk_test_...` for test mode) |

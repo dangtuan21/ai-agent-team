@@ -84,6 +84,14 @@ Expects sa-backend at `http://localhost:5040` (Vite proxy handles `/api/*` in de
 | Variable | Default | Description |
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:5040` | sa-backend base URL for authentication and AI proxy |
+| `VITE_STRIPE_PUBLISHABLE_KEY` | — | Stripe publishable key for secure card entry (`pk_test_...`) |
+
+## Stripe Integration
+
+The app uses **Stripe PaymentElement** for secure card processing:
+- `PaymentSetupModal.tsx` renders Stripe's hosted iframe — card numbers never touch our servers
+- On session complete, users enter card details once and pay instantly
+- Frontend confirms payment via `stripe.confirmPayment()`, backend verifies via Stripe API
 
 ---
 

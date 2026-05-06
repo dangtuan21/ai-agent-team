@@ -74,8 +74,9 @@ _"What price should I buy AAPL at?"_ → Buy zone, stop-loss, price target, key 
 ### Expert Marketplace
 - **Real-time Expert Chat**: Users can request live sessions with human analysts
 - **Pricing Modes**: Experts can offer free or hourly-rate sessions
+- **Stripe Payments**: Real credit card processing via Stripe PaymentIntents (test mode: `pk_test_...`/`sk_test_...`)
 - **Session Timer**: Tracks elapsed time with extension options
-- **Payment Escrow**: Payment held until user satisfaction confirmed
+- **Payment Flow**: User says "yes" to pay → Stripe PaymentElement appears → card entered once → `confirmPayment` charges instantly → backend verifies via Stripe API
 - **Rating System**: Post-session feedback and ratings
 - **Socket.IO Integration**: Real-time chat with expert availability status
 
@@ -196,6 +197,12 @@ agentic-ai/
 - `MONGODB_URL`: MongoDB connection string
 - `SA_AI_URL`: sa-ai service URL (default: http://sa-ai:8000 for Docker)
 - `JWT_SECRET`: Secret key for JWT token signing
+- `STRIPE_SECRET_KEY`: Stripe secret key for payment processing
+- `PLATFORM_FEE_PERCENT`: Platform fee percentage (default: 20)
+
+### Stock Analyzer Frontend (sa-frontend)
+- `VITE_API_BASE_URL`: Backend API base URL
+- `VITE_STRIPE_PUBLISHABLE_KEY`: Stripe publishable key for secure card entry
 
 ### Stock Analyzer AI (sa-ai)
 - `OPENROUTER_API_KEY`: Required for LLM API calls
@@ -223,6 +230,9 @@ agentic-ai/
 | `/api/expert/all` | GET | List all experts |
 | `/api/expert/pricerates` | GET/PUT | Get/set pricing modes |
 | `/api/ai/analyze` | POST | Proxy AI analysis to sa-ai |
+| `/api/payment/setup` | POST | Setup payment method via Stripe |
+| `/api/payment/methods` | GET | Check if user has payment method |
+| `/api/payment/webhook` | POST | Stripe webhook events |
 
 ### Stock Analyzer AI (Port 7040)
 | Endpoint | Method | Description |

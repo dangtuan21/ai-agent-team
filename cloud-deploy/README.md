@@ -75,16 +75,20 @@ All services run on the `agentic-network` Docker network and share a volume for 
 Required environment variables are in the `.env` files:
 
 - `stock-analyzer/sa-backend/.env`:
-  - `PORT` - Default: 3040
-  - `MONGO_URI` - MongoDB connection string
+  - `MONGODB_URL` - MongoDB connection string
   - `JWT_SECRET` - JWT secret for authentication
   - `SA_AI_URL` - URL to sa-ai service (http://sa-ai:5040)
+  - `STRIPE_SECRET_KEY` - Stripe secret key for payments (`sk_test_...`)
+  - `PLATFORM_FEE_PERCENT` - Platform fee percentage (default: 20)
 
 - `stock-analyzer/sa-ai/.env`:
   - `OPENROUTER_API_KEY` - Required for LLM API calls
   - `OPENAI_MODEL` - Default: openai/gpt-4o-mini
   - `LOG_LEVEL` - Default: INFO
   - `LOG_FILE` - Set to /app/logs/sa-ai.log by docker-compose
+
+- `stock-analyzer/sa-frontend/.env`:
+  - `VITE_STRIPE_PUBLISHABLE_KEY` - Stripe publishable key (`pk_test_...`)
 
 - `agent-monitor/am-backend/.env`:
   - `PORT` - Default: 4040

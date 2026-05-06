@@ -23,7 +23,7 @@
 1. Click the **purple tag icon** in the chat input bar
 2. A modal shows active experts with their pricing:
    - **Free** — no charge
-   - **$X/hr** — hourly paid session
+   - **$X/hr** — hourly paid session (processed securely via **Stripe**)
 3. Select an expert, choose a pricing option, and click **Confirm**
 4. Wait for the expert to accept — you'll see *"Expert has joined"*
 
@@ -37,14 +37,20 @@
 1. When the expert ends the session, a **Session Complete** dialog appears
 2. Rate your experience (1–5 stars)
 3. If you chose hourly rate — decide:
-   - **Happy to pay** — charge for this session
+   - **Happy to pay** — a secure Stripe card form appears. Enter your card details and click **Pay Now**. Payment is processed instantly.
    - **Not for now** — no charge
 4. Click **Submit**
+
+**Test cards (Stripe test mode):**
+- `4242 4242 4242 4242` — Always succeeds
+- Any future expiry date (e.g., 12/28)
+- Any 3-digit CVC (e.g., 123)
 
 ### 6. Payments & Settings
 
 - Click **Hi yourname ▼** → **Payments** to see your paid sessions
 - Click **Hi yourname ▼** → **Settings** to set your nickname
+- Your card details are handled securely by Stripe — they never touch our servers
 
 ---
 

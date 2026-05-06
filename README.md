@@ -92,18 +92,18 @@ If ports 6040, 3040, 7040, 4040, or 8040 are already in use, modify the port map
 Chat with human experts for personalized advice. Features:
 - **Expert Selection**: Choose from online experts with ratings and specializations
 - **Session Duration**: Select 10/15/30 minute sessions
-- **Payment Escrow**: Payment held until you're satisfied
+- **Stripe Payments**: Real credit card processing via Stripe for paid expert sessions
 - **Session Timer**: Real-time countdown with extension options
 - **Rating System**: Rate your experience after each session
-- **Pay Decision**: Choose to pay or refund based on satisfaction
+- **Pay Decision**: Choose to pay or skip — payment processed instantly via Stripe
 
 **How to use:**
 1. Click the purple "Tag an Expert" button in the chat panel
-2. Select an expert from the list
-3. Choose session duration
-4. Authorize payment (held in escrow)
-5. Chat with the expert during the session
-6. Rate and decide on payment when session ends
+2. Select an expert with hourly rate
+3. Chat with the expert during the session
+4. When session ends, rate your experience
+5. Choose "Happy to pay" — enter card details in the secure Stripe form
+6. Payment processed instantly
 
 ## Project Structure
 
@@ -182,6 +182,13 @@ cd aws
 - `MONGODB_URL`: MongoDB connection string
 - `SA_AI_URL`: sa-ai service URL (default: http://sa-ai:8000 for Docker)
 - `JWT_SECRET`: Secret key for JWT token signing
+- `STRIPE_SECRET_KEY`: Stripe secret key for payment processing (test: `sk_test_...`)
+- `STRIPE_WEBHOOK_SECRET`: Stripe webhook signing secret (optional for local dev)
+- `PLATFORM_FEE_PERCENT`: Platform fee percentage (default: 20)
+
+### SA-Frontend
+- `VITE_API_BASE_URL`: Backend API base URL
+- `VITE_STRIPE_PUBLISHABLE_KEY`: Stripe publishable key (test: `pk_test_...`)
 
 ### SA-AI Backend
 - `OPENROUTER_API_KEY`: Required for LLM API calls
