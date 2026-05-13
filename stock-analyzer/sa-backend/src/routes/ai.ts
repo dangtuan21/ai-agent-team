@@ -7,8 +7,7 @@ export async function aiRoutes(fastify: FastifyInstance) {
 
   fastify.post('/api/ai/analyze', {
     schema: {
-      body: analyzeSchema,
-      response: { 200: analyzeResponseSchema }
+      body: analyzeSchema
     }
   }, async (request, reply) => {
     try {

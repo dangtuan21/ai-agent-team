@@ -16,7 +16,18 @@ export const analyzeResponseSchema = {
     volume: { type: ['string', 'null'] },
     technicals: { type: 'object' },
     fundamentals: { type: 'object' },
-    news: { type: 'array' },
+    news: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          title: { type: 'string' },
+          source: { type: 'string' },
+          published: { type: 'string' },
+          url: { type: 'string' }
+        }
+      }
+    },
     sentiment: { type: 'object' }
   }
 };

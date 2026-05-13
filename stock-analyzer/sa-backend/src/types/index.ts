@@ -52,5 +52,18 @@ export interface AnalyzeDto {
 }
 
 export interface AnalyzeResponse {
-  result: string;
+  symbol: string;
+  recommendation: string;
+  price: number | null;
+  change_pct: number | null;
+  volume: string | null;
+  technicals: Record<string, any>;
+  fundamentals: Record<string, any>;
+  news: Array<{
+    title: string;
+    source: string;
+    published: string;
+    url: string;
+  }>;
+  sentiment: Record<string, any>;
 }

@@ -42,11 +42,14 @@ def _fmt_market_cap(mc):
 async def _mcp_call(server: str, tool: str, args: dict) -> dict:
     """Call a single MCP tool, returning {} on any error."""
     from core.mcp_client import MCPClient
+    import logging
+    log = logging.getLogger("api.enrichments")
     try:
         async with MCPClient(server) as c:
             raw = await c.call_tool(tool, args)
         return json.loads(raw)
-    except Exception:
+    except Exception as e:
+        log.error("MCP call failed | server=%s tool=%s error=%s", server, tool, e)
         return {}
 
 
