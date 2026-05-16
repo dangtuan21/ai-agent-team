@@ -86,10 +86,9 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
   }
 
   const handleConfirm = () => {
-    if (selectedExpert && token) {
-      socketService.requestExpertWhenReady(selectedExpert._id, selectedPricingMode || undefined)
-      onSelectExpert(selectedExpert.email, selectedPricingMode || undefined)
-    }
+    if (!selectedExpert || !token) return
+    socketService.requestExpertWhenReady(selectedExpert._id, selectedPricingMode || undefined)
+    onSelectExpert(selectedExpert.email, selectedPricingMode || undefined)
     onClose()
   }
 

@@ -2,6 +2,8 @@ import { useState, useEffect } from "react"
 import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
 import { socketService } from "../services/socket.service"
+import { useExpertSocket } from "../contexts/ExpertSocketContext"
+import type { WaitingUser } from "../contexts/ExpertSocketContext"
 import ChatPanel from "../components/ChatPanel"
 import ExpertHeader from "../components/ExpertHeader"
 import ExpertSidebar from "../components/ExpertSidebar"
@@ -9,18 +11,13 @@ import type { Message } from "../types"
 import { WorkStatus, ChatterType } from "../types"
 import { useTheme } from "../hooks/useTheme"
 
-interface WaitingUser {
-  conversationId: string
-  user: { email: string; nickname?: string }
-}
-
 interface ExpertChatPageProps {
   activePage: string
   onNavigate: (page: string) => void
 }
 
 export default function ExpertChatPage({ activePage, onNavigate }: ExpertChatPageProps) {
-  const [waitingUsers, setWaitingUsers] = useState<WaitingUser[]>([])
+  const { waitingUsers, setWaitingUsers } = useExpertSocket()
   const [activeConversation, setActiveConversation] = useState<WaitingUser | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
@@ -31,25 +28,7 @@ export default function ExpertChatPage({ activePage, onNavigate }: ExpertChatPag
   const myUserId: string = user?._id || ''
 
   useEffect(() => {
-    if (!token) return
-
-    socketService.connect(token)
-
-    socketService.on('expert:waiting_list', (conversations: any[]) => {
-      setWaitingUsers(conversations.map((c: any) => ({
-        conversationId: c._id.toString(),
-        user: c.userId,
-      })))
-    })
-
-    socketService.on('expert:new_request', (data: any) => {
-      setWaitingUsers(prev => {
-        if (prev.find(w => w.conversationId === data.conversationId)) return prev
-        return [...prev, { conversationId: data.conversationId, user: data.user }]
-      })
-    })
-
-    socketService.on('conversation:started', (data: any) => {
+    const handleConversationStarted = (data: any) => {
       setWaitingUsers(prev => {
         const found = prev.find(w => w.conversationId === data.conversationId)
         if (found) {
@@ -63,30 +42,25 @@ export default function ExpertChatPage({ activePage, onNavigate }: ExpertChatPag
         }
         return prev.filter(w => w.conversationId !== data.conversationId)
       })
-    })
+    }
 
-    socketService.on('message:receive', (data: any) => {
+    const handleMessageReceive = (data: any) => {
       if (data.senderId === myUserId) return
       setMessages(prev => [...prev, {
         id: `${data.conversationId}_${data.timestamp}`,
         chatterType: ChatterType.User,
         text: data.text,
       }])
-    })
+    }
 
-    // Wait for authentication before joining the expert room
-    socketService.on('authenticated', (data: any) => {
-      if (data.success) socketService.connectAsExpert()
-    })
+    socketService.on('conversation:started', handleConversationStarted)
+    socketService.on('message:receive', handleMessageReceive)
 
     return () => {
-      socketService.off('authenticated')
-      socketService.off('expert:waiting_list')
-      socketService.off('expert:new_request')
-      socketService.off('conversation:started')
-      socketService.off('message:receive')
+      socketService.off('conversation:started', handleConversationStarted)
+      socketService.off('message:receive', handleMessageReceive)
     }
-  }, [token])
+  }, [myUserId, setWaitingUsers])
 
   useEffect(() => {
     async function fetchWorkStatus() {

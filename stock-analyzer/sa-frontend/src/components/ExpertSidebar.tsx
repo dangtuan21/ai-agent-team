@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useExpertSocket } from "../contexts/ExpertSocketContext"
 
 interface NavItem {
   id: string
@@ -45,6 +46,7 @@ const items: NavItem[] = [
 
 export default function ExpertSidebar({ activePage, onNavigate, onLogout }: Props) {
   const [collapsed, setCollapsed] = useState(false)
+  const { pendingCount } = useExpertSocket()
 
   return (
     <aside
@@ -79,6 +81,11 @@ export default function ExpertSidebar({ activePage, onNavigate, onLogout }: Prop
           >
             {item.icon}
             {!collapsed && <span className="text-sm font-medium">{item.label}</span>}
+            {item.id === "chat" && pendingCount > 0 && (
+              <span className={`ml-auto shrink-0 min-w-[1.25rem] h-5 flex items-center justify-center rounded-full text-[10px] font-bold text-white bg-red-500 ${collapsed ? "absolute top-1 right-1" : ""}`}>
+                {pendingCount}
+              </span>
+            )}
           </button>
         ))}
       </nav>

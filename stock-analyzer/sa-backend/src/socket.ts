@@ -48,6 +48,26 @@ export function setupSocket(httpServer: HttpServer) {
       console.log(`[socket] user:request_expert from userId=${userId} to expertId=${expertId}`);
       if (!userId) return;
 
+      // Prevent duplicate requests: if user already has a waiting conversation with this expert, reuse it
+      const existing = await ConversationModel.findOne({
+        userId: new mongoose.Types.ObjectId(userId),
+        expertId: new mongoose.Types.ObjectId(expertId),
+        status: 'waiting'
+      }).populate('userId', 'email nickname');
+
+      if (existing) {
+        console.log(`[socket] user:request_expert duplicate, reusing conversationId=${existing._id}`);
+        socket.join(`conv_${existing._id}`);
+        socket.join(`user_${userId}`);
+        io.to(`expert_${expertId}`).emit('expert:new_request', {
+          conversationId: existing._id,
+          userId,
+          user: existing.userId,
+          createdAt: existing.createdAt
+        });
+        return;
+      }
+
       const conversation = await ConversationModel.create({
         userId: new mongoose.Types.ObjectId(userId),
         expertId: new mongoose.Types.ObjectId(expertId),
@@ -95,13 +115,33 @@ export function setupSocket(httpServer: HttpServer) {
       socket.join(`experts`);
       socket.join(`expert_${expertId}`);
 
-      // Send waiting conversations for this expert
-      const waitingConversations = await ConversationModel.find({
+      // Fetch all waiting conversations, newest first
+      const allWaiting = await ConversationModel.find({
         expertId: new mongoose.Types.ObjectId(expertId),
         status: 'waiting'
-      }).populate('userId', 'email nickname');
+      }).populate('userId', 'email nickname').sort({ createdAt: -1 });
 
-      socket.emit('expert:waiting_list', waitingConversations);
+      // Deduplicate by userId: keep the most recent, close older duplicates
+      const seen = new Set<string>();
+      const deduped: typeof allWaiting = [];
+      const staleIds: string[] = [];
+
+      for (const conv of allWaiting) {
+        const uid = (conv.userId as any)?._id?.toString() ?? conv.userId?.toString();
+        if (seen.has(uid)) {
+          staleIds.push((conv._id as any).toString());
+        } else {
+          seen.add(uid);
+          deduped.push(conv);
+        }
+      }
+
+      if (staleIds.length > 0) {
+        await ConversationModel.updateMany({ _id: { $in: staleIds } }, { status: 'closed' });
+        console.log(`[socket] closed ${staleIds.length} duplicate waiting conversation(s) for expert ${expertId}`);
+      }
+
+      socket.emit('expert:waiting_list', deduped);
     });
 
     // Expert accepts request

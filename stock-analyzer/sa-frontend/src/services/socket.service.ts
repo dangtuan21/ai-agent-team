@@ -87,7 +87,11 @@ class SocketService {
   }
 
   off(event: string, callback?: (...args: any[]) => void) {
-    this.socket?.off(event, callback);
+    if (callback) {
+      this.socket?.off(event, callback);
+    } else {
+      this.socket?.removeAllListeners(event);
+    }
   }
 }
 

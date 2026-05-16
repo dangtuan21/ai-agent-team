@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import { AuthProvider, useAuth } from "./contexts/AuthContext"
+import { ExpertSocketProvider } from "./contexts/ExpertSocketContext"
 import LandingPage from "./pages/LandingPage"
 import UserChatPage from "./pages/UserChatPage"
 import LoginPage from "./pages/LoginPage"
@@ -95,30 +96,20 @@ function AppContent() {
     return "chat"
   }
 
-  // Show Expert Settings page if requested
-  if (showExpertSettings && isExpert) {
-    return <ExpertSettingsPage
-      activePage={getActiveExpertPage()}
-      onNavigate={handleExpertNavigate}
-      onBack={() => setShowExpertSettings(false)}
-    />
-  }
-
-  // Show Expert Billing page if requested
-  if (showExpertBilling && isExpert) {
-    return <ExpertBillingPage
-      activePage={getActiveExpertPage()}
-      onNavigate={handleExpertNavigate}
-      onBack={() => setShowExpertBilling(false)}
-    />
-  }
-
-  // Show Expert page if requested or if user is expert after login
-  if (showExpert || (isExpert && !authView)) {
-    return <ExpertChatPage
-      activePage={getActiveExpertPage()}
-      onNavigate={handleExpertNavigate}
-    />
+  // Show Expert pages — all wrapped in ExpertSocketProvider so socket listeners
+  // stay alive regardless of which expert page is active
+  if (showExpert || showExpertSettings || showExpertBilling || (isExpert && !authView)) {
+    const activePage = getActiveExpertPage()
+    return (
+      <ExpertSocketProvider onNavigateToChat={() => handleExpertNavigate("chat")}>
+        {showExpertSettings
+          ? <ExpertSettingsPage activePage={activePage} onNavigate={handleExpertNavigate} onBack={() => setShowExpertSettings(false)} />
+          : showExpertBilling
+          ? <ExpertBillingPage activePage={activePage} onNavigate={handleExpertNavigate} onBack={() => setShowExpertBilling(false)} />
+          : <ExpertChatPage activePage={activePage} onNavigate={handleExpertNavigate} />
+        }
+      </ExpertSocketProvider>
+    )
   }
 
   // Show User Settings page if requested
