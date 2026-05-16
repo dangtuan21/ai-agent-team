@@ -105,6 +105,32 @@ Chat with human experts for personalized advice. Features:
 5. Choose "Happy to pay" — enter card details in the secure Stripe form
 6. Payment processed instantly
 
+### Payment Flow & Stripe Fees
+
+When a user pays $100 for an expert session (with `PLATFORM_FEE_PERCENT=20`):
+
+| Party | Amount | Notes |
+|-------|--------|-------|
+| User A pays | $100.00 | Charged to card via Stripe |
+| Stripe processing fee | -$3.20 | 2.9% + $0.30, deducted from platform cut |
+| Expert B receives | $80.00 | 80% — transferred to Expert's Stripe balance |
+| Platform nets | $16.80 | $20 fee minus $3.20 Stripe cost |
+
+**At other price points:**
+
+| Session price | Stripe fee | Platform net (20%) | Expert gets (80%) |
+|--------------|------------|-------------------|-------------------|
+| $50 | $1.75 | $8.25 | $40.00 |
+| $100 | $3.20 | $16.80 | $80.00 |
+| $200 | $6.10 | $33.90 | $160.00 |
+| $500 | $14.80 | $85.20 | $400.00 |
+
+**Notes:**
+- Stripe Connect Express: additional $2/month per active expert (expert received a payout that month)
+- Expert bank payout: free via standard ACH (2 business days) or 1.5% for instant payout (30 min)
+- Stripe Connect implementation required for automatic expert payouts — without it, all funds land in the platform account and expert payouts must be done manually
+- Platform fee percentage is configurable via `PLATFORM_FEE_PERCENT` env var (default: 20)
+
 ## Project Structure
 
 ```
