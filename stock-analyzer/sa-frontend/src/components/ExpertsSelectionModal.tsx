@@ -9,6 +9,7 @@ interface ExpertStatus {
   nickname: string | null
   workStatus: string
   updatedAt: string
+  tags?: string[]
   pricingModes: {
     freeMode?: { enabled: boolean }
     hourlyRateMode?: { enabled: boolean; value?: number }
@@ -164,6 +165,18 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
                       <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
                         {expert.nickname || expert.email}
                       </div>
+                      {expert.tags && expert.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {expert.tags.map(tag => (
+                            <span
+                              key={tag}
+                              className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         Last seen {new Date(expert.updatedAt).toLocaleTimeString()}
                       </div>

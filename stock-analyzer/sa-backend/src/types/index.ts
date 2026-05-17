@@ -9,12 +9,24 @@ export enum WorkStatus {
   Away = 'Away'
 }
 
+export const PREDEFINED_TAGS = [
+  'Day-Trading',
+  'Swing-Trading',
+  'Psychology',
+  'Options-Trading',
+  'BlueChips',
+  'Large-Cap',
+  'Small-Cap',
+  'Penny-Stocks'
+] as const;
+
 export interface User {
   _id?: string;
   email: string;
   password: string;
   role: Role;
   nickname?: string;
+  tags?: string[];
   createdAt: Date;
   updatedAt: Date;
 }

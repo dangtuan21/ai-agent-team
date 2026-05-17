@@ -9,7 +9,7 @@ export class UserSettingsService {
     return settings.toObject();
   }
 
-  async updateSettings(email: string, data: { nickname?: string; pricingModes?: any }): Promise<any> {
+  async updateSettings(email: string, data: { nickname?: string; pricingModes?: any; tags?: string[] }): Promise<any> {
     const updateData: any = {
       email,
       updatedAt: new Date()
@@ -20,6 +20,9 @@ export class UserSettingsService {
     }
     if (data.pricingModes !== undefined) {
       updateData.pricingModes = data.pricingModes;
+    }
+    if (data.tags !== undefined) {
+      updateData.tags = data.tags;
     }
 
     const settings = await UserSettingsModel.findOneAndUpdate(

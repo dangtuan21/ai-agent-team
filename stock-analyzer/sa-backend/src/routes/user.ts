@@ -30,7 +30,8 @@ export async function userRoutes(fastify: FastifyInstance) {
         settings.forEach((s: any) => {
           settingsMap.set(s.email, {
             pricingModes: s.pricingModes,
-            nickname: s.nickname
+            nickname: s.nickname,
+            tags: s.tags || []
           });
         });
       }
@@ -43,6 +44,7 @@ export async function userRoutes(fastify: FastifyInstance) {
         const settings = settingsMap.get(u.email);
         if (settings) {
           userObj.pricingModes = settings.pricingModes;
+          userObj.tags = settings.tags || [];
           if (settings.nickname) {
             userObj.nickname = settings.nickname;
           }

@@ -15,6 +15,10 @@ const UserSettingsSchema = new Schema({
     required: true,
     default: {}
   },
+  tags: {
+    type: [String],
+    default: []
+  },
   updatedAt: {
     type: Date,
     default: Date.now
@@ -30,5 +34,6 @@ export interface UserSettings extends Document {
     freeMode?: { enabled: boolean };
     hourlyRateMode?: { enabled: boolean; value?: number };
   };
+  tags?: string[];
   updatedAt: Date;
 }

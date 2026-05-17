@@ -12,6 +12,7 @@ interface User {
   email: string
   role: Role
   nickname?: string
+  tags?: string[]
 }
 
 interface AuthContextType {

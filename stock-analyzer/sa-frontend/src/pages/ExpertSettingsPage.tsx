@@ -3,7 +3,7 @@ import { useAuth } from "../contexts/AuthContext"
 import { API_BASE_URL } from "../config"
 import ExpertHeader from "../components/ExpertHeader"
 import ExpertSidebar from "../components/ExpertSidebar"
-import { WorkStatus } from "../types"
+import { WorkStatus, PREDEFINED_TAGS } from "../types"
 import { useTheme } from "../hooks/useTheme"
 
 interface ExpertSettingsPageProps {
@@ -15,6 +15,8 @@ interface ExpertSettingsPageProps {
 export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: ExpertSettingsPageProps) {
   const [priceRates, setPriceRates] = useState<Record<string, any>>({})
   const [nickname, setNickname] = useState("")
+  const [tags, setTags] = useState<string[]>([])
+  const [customTagInput, setCustomTagInput] = useState("")
   const [saving, setSaving] = useState(false)
   const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
   const { token, user, refreshUser, logout } = useAuth()
@@ -31,6 +33,7 @@ export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: E
         const data = await response.json()
         setNickname(data.nickname || "")
         setPriceRates(data.pricingModes || {})
+        setTags(data.tags || [])
       }
     } catch (error) {
       console.error("Failed to fetch settings:", error)
@@ -71,6 +74,22 @@ export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: E
     setPriceRates(newPricingModes)
   }
 
+  const toggleTag = (tag: string) => {
+    setTags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag])
+  }
+
+  const addCustomTag = () => {
+    const trimmed = customTagInput.trim()
+    if (trimmed && !tags.includes(trimmed)) {
+      setTags(prev => [...prev, trimmed])
+      setCustomTagInput("")
+    }
+  }
+
+  const removeTag = (tag: string) => {
+    setTags(prev => prev.filter(t => t !== tag))
+  }
+
   const handleSave = async () => {
     setSaving(true)
     try {
@@ -83,6 +102,7 @@ export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: E
         body: JSON.stringify({
           nickname,
           pricingModes: priceRates,
+          tags,
         }),
       })
       if (!res.ok) {
@@ -177,6 +197,68 @@ export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: E
             className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/40 focus:border-purple-500"
             placeholder="Enter your nick name"
           />
+        </div>
+
+        {/* Specializations */}
+        <div className="mb-8 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Specializations</h3>
+
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Predefined tags</p>
+          <div className="flex flex-wrap gap-2 mb-4">
+            {PREDEFINED_TAGS.map(tag => (
+              <button
+                key={tag}
+                onClick={() => toggleTag(tag)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                  tags.includes(tag)
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+                }`}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
+
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">Custom tag</p>
+          <div className="flex gap-2 mb-4">
+            <input
+              type="text"
+              value={customTagInput}
+              onChange={(e) => setCustomTagInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomTag(); } }}
+              className="flex-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/40 focus:border-purple-500"
+              placeholder="e.g. Crypto, Futures, ETFs..."
+            />
+            <button
+              onClick={addCustomTag}
+              className="px-4 py-1.5 rounded-lg text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 transition-colors"
+            >
+              Add
+            </button>
+          </div>
+
+          {tags.length > 0 && (
+            <>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">Your tags</p>
+              <div className="flex flex-wrap gap-2">
+                {tags.map(tag => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300"
+                  >
+                    {tag}
+                    <button
+                      onClick={() => removeTag(tag)}
+                      className="ml-0.5 hover:text-purple-900 dark:hover:text-purple-100"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Price Rates Controls */}

@@ -28,6 +28,10 @@ export const expertSettingsSchema = {
           }
         }
       }
+    },
+    tags: {
+      type: 'array',
+      items: { type: 'string' }
     }
   }
 };

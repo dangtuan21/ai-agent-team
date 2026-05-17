@@ -36,8 +36,8 @@ export async function userSettingRoutes(fastify: FastifyInstance) {
   }, async (request, reply) => {
     try {
       const payload = request.user as any;
-      const { nickname, pricingModes } = request.body as any;
-      const settings = await userSettingsService.updateSettings(payload.email, { nickname, pricingModes });
+      const { nickname, pricingModes, tags } = request.body as any;
+      const settings = await userSettingsService.updateSettings(payload.email, { nickname, pricingModes, tags });
       return reply.send(settings);
     } catch (error: any) {
       return reply.status(400).send({ detail: error.message });
