@@ -21,7 +21,7 @@ export default function ExpertChatPage({ activePage, onNavigate }: ExpertChatPag
   const [activeConversation, setActiveConversation] = useState<WaitingUser | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
-  const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
+  const [workStatus, setWorkStatus] = useState<WorkStatus | null>(null)
   const { token, user, logout } = useAuth()
   const { theme, toggle } = useTheme()
 

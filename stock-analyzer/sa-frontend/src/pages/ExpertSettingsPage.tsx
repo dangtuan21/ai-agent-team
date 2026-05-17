@@ -18,7 +18,7 @@ export default function ExpertSettingsPage({ activePage, onNavigate, onBack }: E
   const [tags, setTags] = useState<string[]>([])
   const [customTagInput, setCustomTagInput] = useState("")
   const [saving, setSaving] = useState(false)
-  const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
+  const [workStatus, setWorkStatus] = useState<WorkStatus | null>(null)
   const { token, user, refreshUser, logout } = useAuth()
   const { theme, toggle } = useTheme()
 

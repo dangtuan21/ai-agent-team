@@ -46,7 +46,7 @@ export default function ExpertBilling({ activePage, onNavigate, onBack }: Props)
   const { token } = useAuth()
   const [data, setData] = useState<BillingData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [workStatus, setWorkStatus] = useState<WorkStatus>(WorkStatus.Away)
+  const [workStatus, setWorkStatus] = useState<WorkStatus | null>(null)
   const { user, logout } = useAuth()
   const { theme, toggle } = useTheme()
 

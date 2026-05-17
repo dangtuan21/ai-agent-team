@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { WorkStatus } from "../types"
 
 interface Props {
-  workStatus: WorkStatus
+  workStatus: WorkStatus | null
   onWorkStatusChange: (status: WorkStatus) => void
   displayName: string
   onLogoClick?: () => void
@@ -39,6 +39,7 @@ export default function ExpertHeader({ workStatus, onWorkStatusChange, displayNa
       )}
 
       <div className="flex items-center gap-3">
+        {workStatus && (
         <div className="flex items-center gap-1">
           {[WorkStatus.Active, WorkStatus.Busy, WorkStatus.Away].map((status) => {
             const activeColor =
@@ -63,6 +64,7 @@ export default function ExpertHeader({ workStatus, onWorkStatusChange, displayNa
             )
           })}
         </div>
+        )}
         <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
           Hi {displayName}
         </span>
