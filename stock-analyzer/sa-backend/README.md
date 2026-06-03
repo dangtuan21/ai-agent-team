@@ -40,6 +40,9 @@ Frontend → sa-backend (Port 3040)
 | Endpoint | Method | Description |
 |---|---|---|
 | `/api/ai/analyze` | POST | Proxy AI analysis request to sa-ai service |
+| `/api/price-history` | GET | Fetch OHLCV candle data from sa-ai |
+| `/api/history` | GET | Get past analyses from sa-ai memory |
+| `/api/watchlist` | GET | Get saved watchlist from sa-ai |
 
 ### Payments (Stripe)
 | Endpoint | Method | Description |

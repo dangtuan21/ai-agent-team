@@ -146,6 +146,25 @@ agentic-ai/
 └── docker-compose.yml  # Local development
 ```
 
+## Important Implementation Notes
+
+### Socket.io Real-Time Communication
+- **Listener Registration**: Socket.io event listeners for real-time chat are registered with a pending queue system. Listeners registered before the socket connects are queued and flushed once authentication succeeds. This ensures listeners work correctly even when components mount before the socket is ready.
+- **HTTPS/WSS**: When deployed with HTTPS, Socket.io automatically upgrades to secure WebSockets (WSS). Ensure nginx reverse proxy is configured with proper WebSocket upgrade headers.
+
+### Backend API Proxy Routes
+The backend proxies the following sa-ai endpoints:
+- `/api/price-history` - Fetches OHLCV candle data
+- `/api/history` - Retrieves past analyses 
+- `/api/watchlist` - Gets saved watchlist
+
+These routes forward to the sa-ai service, allowing the frontend to call them through the backend consistently.
+
+### Stripe Integration
+- Ensure `STRIPE_SECRET_KEY` (backend) and `VITE_STRIPE_PUBLISHABLE_KEY` (frontend) are from the same Stripe account
+- Build argument `API_BASE_URL` must be set correctly for frontend to initialize Stripe with proper origin
+- Test keys format: `sk_test_...` for secret, `pk_test_...` for publishable
+
 ## Development
 
 ### Running Individual Services
@@ -213,8 +232,8 @@ cd aws
 - `PLATFORM_FEE_PERCENT`: Platform fee percentage (default: 20)
 
 ### SA-Frontend
-- `VITE_API_BASE_URL`: Backend API base URL
-- `VITE_STRIPE_PUBLISHABLE_KEY`: Stripe publishable key (test: `pk_test_...`)
+- `VITE_API_BASE_URL`: Backend API base URL (passed to Docker build as `API_BASE_URL` arg)
+- `VITE_STRIPE_PUBLISHABLE_KEY`: Stripe publishable key (test: `pk_test_...`; passed to Docker build)
 
 ### SA-AI Backend
 - `OPENROUTER_API_KEY`: Required for LLM API calls

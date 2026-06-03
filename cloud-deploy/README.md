@@ -80,13 +80,37 @@ The deployment script automatically sets the production API URL for the frontend
 3. Set source to "All" (0.0.0.0/0)
 4. Save
 
-### 3. Access Services
+### 3. Setup HTTPS/SSL (Recommended for Production)
 
+For secure HTTPS with Let's Encrypt:
+```bash
+cd cloud-deploy
+./setup-https-digitalocean.sh <domain> <email@example.com>
+```
+
+This script:
+- Obtains Let's Encrypt certificate for your domain
+- Sets up nginx reverse proxy with SSL
+- Configures WebSocket (WSS) support for Socket.io
+- Sets up automatic certificate renewal
+
+After setup, add firewall rules:
+- **TCP: 80** (HTTP → HTTPS redirect)
+- **TCP: 443** (HTTPS)
+
+### 4. Access Services
+
+**HTTP (development):**
 - Stock Analyzer Frontend: http://<server-ip>:6040
 - Stock Analyzer Backend: http://<server-ip>:3040/docs
 - Stock Analyzer AI: http://<server-ip>:5040/docs
 - Agent Monitor Frontend: http://<server-ip>:8040
 - Agent Monitor Backend: http://<server-ip>:4040
+
+**HTTPS (production with reverse proxy):**
+- Stock Analyzer Frontend: https://<domain>
+- Stock Analyzer Backend API: https://<domain>/api/*
+- Socket.io: wss://<domain>/socket.io (auto-upgraded from WSS)
 
 ## Deployment Script
 
@@ -111,6 +135,24 @@ The `docker-compose.yml` file defines 5 services:
 | am-backend | 4040 | Agent Monitor Node.js backend (Express) |
 
 All services run on the `agentic-network` Docker network and share a volume for sa-ai logs.
+
+### Build Arguments
+
+The `docker-compose.yml` passes build arguments to frontend services:
+
+**sa-frontend:**
+- `API_BASE_URL`: Backend API base URL (default: `https://gogreenerday.com`)
+  - Set this to your domain/IP for the frontend to connect to the correct backend
+  - For HTTPS deployment: use `https://your-domain.com`
+  - For development: use `http://localhost:3040`
+- `VITE_STRIPE_PUBLISHABLE_KEY`: Stripe publishable test key
+
+Set these via environment variables:
+```bash
+export VITE_API_BASE_URL=https://your-domain.com
+export VITE_STRIPE_PUBLISHABLE_KEY=pk_test_your_key
+docker-compose build sa-frontend
+```
 
 ## Environment Variables
 
@@ -138,6 +180,46 @@ Required environment variables are in the `.env` files:
   - `CONFIG_DIR` - Set to /app/config by docker-compose
 
 ## Troubleshooting
+
+### Real-time Chat Not Working
+
+**Symptoms:** Expert sees "Waiting, tap to chat" but nothing happens when clicked, or user doesn't receive messages from expert.
+
+**Causes & Fixes:**
+1. **WebSocket Connection Failed**: Check nginx reverse proxy configuration includes WebSocket upgrade headers
+   ```
+   proxy_http_version 1.1;
+   proxy_set_header Upgrade $http_upgrade;
+   proxy_set_header Connection "Upgrade";
+   ```
+2. **Socket.io Connection Uses Wrong URL**: Verify `API_BASE_URL` build argument matches your domain
+   - Frontend should connect to `wss://your-domain.com` (not `ws://localhost:3040`)
+3. **CORS Issues**: Ensure nginx proxy includes proper headers:
+   ```
+   proxy_set_header X-Forwarded-Proto $scheme;
+   ```
+
+### Stripe Payment Errors (400 Bad Request)
+
+**Symptoms:** Stripe payment element fails with "Failed to load payment manifest" or 400 errors.
+
+**Causes & Fixes:**
+1. **Key Mismatch**: Ensure `STRIPE_SECRET_KEY` (backend) matches `VITE_STRIPE_PUBLISHABLE_KEY` (frontend)
+   - Both must be from the same Stripe account
+   - Both must be test keys (`sk_test_...` and `pk_test_...`)
+2. **API_BASE_URL Not Set**: Frontend build must include correct `API_BASE_URL`
+   - This is required for Stripe to validate the origin
+
+### Missing `/api/price-history` Endpoint
+
+**Symptoms:** 404 error when loading stock price charts.
+
+**Cause:** Backend must proxy sa-ai endpoints. Ensure sa-backend has routes for:
+- `/api/price-history`
+- `/api/history`
+- `/api/watchlist`
+
+These are forwarded to sa-ai service on port 5040.
 
 ### DigitalOcean (root user)
 
