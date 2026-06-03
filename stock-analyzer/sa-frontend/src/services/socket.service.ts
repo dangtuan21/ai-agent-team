@@ -27,17 +27,9 @@ class SocketService {
     this.socket.on('authenticated', (data) => {
       if (data.success) {
         this.isAuthenticated = true;
-        // Register any pending listeners now that socket is authenticated
         this.flushPendingListeners();
       } else {
         this.socket?.disconnect();
-      }
-    });
-
-    // Debug: log all events except common ones
-    this.socket.onAny((event: string, ...args: any[]) => {
-      if (!['pong', 'connect', 'disconnect'].includes(event)) {
-        console.log(`[socketService] Event received: ${event}`, args.length > 0 ? args[0] : '(no data)');
       }
     });
 
@@ -45,14 +37,8 @@ class SocketService {
   }
 
   private flushPendingListeners() {
-    console.log(`[socketService] Flushing ${this.pendingListeners.length} pending listeners`);
     this.pendingListeners.forEach(({ event, callback }) => {
-      this.socket?.on(event, (data: any) => {
-        if (event === 'conversation:started') {
-          console.log(`[socketService.on] conversation:started listener called with:`, data);
-        }
-        callback(data);
-      });
+      this.socket?.on(event, callback);
     });
     this.pendingListeners = [];
   }
@@ -106,20 +92,12 @@ class SocketService {
   }
 
   on(event: string, callback: (...args: any[]) => void) {
-    console.log(`[socketService] Registering listener for ${event}, socket connected: ${this.socket?.connected}, socket id: ${this.socket?.id}`);
-
     if (!this.socket) {
-      console.log(`[socketService] Socket not ready, queuing listener for ${event}`);
       this.pendingListeners.push({ event, callback });
       return;
     }
 
-    this.socket.on(event, (data: any) => {
-      if (event === 'conversation:started') {
-        console.log(`[socketService.on] conversation:started listener called with:`, data);
-      }
-      callback(data);
-    });
+    this.socket.on(event, callback);
   }
 
   off(event: string, callback?: (...args: any[]) => void) {
