@@ -1,16 +1,46 @@
-# AWS Deployment
+# Cloud Deployment
 
-This directory contains deployment configuration for deploying the Stock Analyzer AI system to AWS Lightsail.
+This directory contains deployment configuration for deploying the Stock Analyzer AI system to cloud providers (AWS Lightsail or DigitalOcean).
 
 ## Prerequisites
 
-- AWS Lightsail instance (recommended: 1 GB Memory, 2 vCPUs, 40 GB SSD)
+### For DigitalOcean (Recommended)
+- DigitalOcean Droplet with **2GB RAM minimum** (1GB not sufficient for parallel Docker builds)
+- Ubuntu 22.04 or later
+- SSH key configured for root or non-root user
+
+### For AWS Lightsail
+- AWS Lightsail instance (recommended: 2GB+ Memory, 2 vCPUs, 40 GB SSD)
 - SSH key downloaded from Lightsail console
-- Docker and Docker Compose installed on the server (handled by deployment script)
+
+Docker and Docker Compose are installed automatically by the deployment script.
 
 ## Quick Start
 
-### 1. Deploy to AWS Lightsail
+### Deploy to DigitalOcean (Recommended)
+
+```bash
+cd cloud-deploy
+./deploy-digitalocean.sh [server-ip] [user] [ssh-key-path]
+```
+
+**Default IP:** 192.241.157.146 (live instance)
+
+Examples:
+```bash
+# Use default IP (live droplet)
+./deploy-digitalocean.sh
+
+# Custom IP, custom user
+./deploy-digitalocean.sh 192.x.x.x root ~/.ssh/do-key
+
+# With SSH key file
+./deploy-digitalocean.sh 192.x.x.x root ~/.ssh/id_rsa
+```
+
+**Important:** Use at least 2GB RAM. 1GB will cause Docker builds to hang/timeout due to memory swapping.
+
+### Deploy to AWS Lightsail
 
 ```bash
 cd cloud-deploy
@@ -26,7 +56,19 @@ The deployment script automatically sets the production API URL for the frontend
 
 ### 2. Configure Firewall
 
-After deployment, you must open the required ports in the Lightsail console:
+#### DigitalOcean Firewall
+
+1. Go to DigitalOcean console → your Droplet → Networking tab
+2. Add a firewall or configure the droplet's built-in firewall:
+   - Allow **TCP: 22** (SSH)
+   - Allow **TCP: 3040** (Stock Analyzer Backend with Socket.io)
+   - Allow **TCP: 5040** (Stock Analyzer AI Service)
+   - Allow **TCP: 4040** (Agent Monitor Backend)
+   - Allow **TCP: 6040** (Stock Analyzer Frontend)
+   - Allow **TCP: 8040** (Agent Monitor Frontend)
+3. Set source to "All" (0.0.0.0/0)
+
+#### AWS Lightsail Firewall
 
 1. Go to Lightsail console → your instance → Networking tab
 2. Under "Firewall", add rules for:
@@ -97,27 +139,38 @@ Required environment variables are in the `.env` files:
 
 ## Troubleshooting
 
-### Check Container Status
+### DigitalOcean (root user)
 
 ```bash
+# Check Container Status
+ssh root@<server-ip> "cd /root/agentic-ai && docker compose ps"
+
+# View Logs
+ssh root@<server-ip> "cd /root/agentic-ai && docker compose logs -f"
+
+# Restart Services
+ssh root@<server-ip> "cd /root/agentic-ai && docker compose restart"
+
+# Rebuild Services
+ssh root@<server-ip> "cd /root/agentic-ai && docker compose up --build -d"
+
+# Restart specific service
+ssh root@<server-ip> "cd /root/agentic-ai && docker compose restart sa-backend"
+```
+
+### AWS Lightsail (admin user)
+
+```bash
+# Check Container Status
 ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose ps"
-```
 
-### View Logs
-
-```bash
+# View Logs
 ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose logs -f"
-```
 
-### Restart Services
-
-```bash
+# Restart Services
 ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose restart"
-```
 
-### Rebuild Services
-
-```bash
+# Rebuild Services
 ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose up --build -d"
 ```
 
@@ -155,10 +208,22 @@ ssh -i <key.pem> admin@<server-ip> "cd /home/admin && sudo docker compose up --b
 
 ## Security Notes
 
+### DigitalOcean
+- Root user has full access (no sudo needed)
+- SSH key file must have correct permissions: `chmod 600 key.pem`
+- Consider creating non-root user for better security in production
+- Droplet must have at least 2GB RAM for stable Docker builds
+
+### AWS Lightsail
 - SSH key file must have correct permissions: `chmod 600 key.pem`
 - The deployment uses the `admin` user (not `ubuntu`)
 - Docker commands run with sudo for proper permissions
+
+### General
 - Consider setting up nginx reverse proxy with SSL for production
+- Use strong passwords for MongoDB and JWT secrets
+- Enable firewall rules to restrict access by IP if possible
+- Regularly update Docker images and OS packages
 
 ## Production Recommendations
 

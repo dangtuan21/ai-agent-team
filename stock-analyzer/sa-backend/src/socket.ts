@@ -59,6 +59,7 @@ export function setupSocket(httpServer: HttpServer) {
         console.log(`[socket] user:request_expert duplicate, reusing conversationId=${existing._id}`);
         socket.join(`conv_${existing._id}`);
         socket.join(`user_${userId}`);
+        console.log(`[socket] user joined room: conv_${existing._id}, socket.id=${socket.id}`);
         io.to(`expert_${expertId}`).emit('expert:new_request', {
           conversationId: existing._id,
           userId,
@@ -92,11 +93,12 @@ export function setupSocket(httpServer: HttpServer) {
 
       socket.join(`conv_${conversation._id}`);
       socket.join(`user_${userId}`);
-      
+      console.log(`[socket] user joined room: conv_${conversation._id}, socket.id=${socket.id}`);
+
       // Populate user details for the notification
       const populatedConversation = await ConversationModel.findById(conversation._id)
         .populate('userId', 'email nickname');
-      
+
       // Notify only the specific expert
       io.to(`expert_${expertId}`).emit('expert:new_request', {
         conversationId: conversation._id,
@@ -147,37 +149,61 @@ export function setupSocket(httpServer: HttpServer) {
     // Expert accepts request
     socket.on('expert:join', async ({ conversationId }: { conversationId: string }) => {
       const expertId = socket.data.userId;
-      if (!expertId) return;
+      console.log(`[socket] expert:join - conversationId=${conversationId}, expertId=${expertId}`);
+      if (!expertId) {
+        console.log(`[socket] expert:join FAILED - no expertId in socket.data`);
+        return;
+      }
 
       const conversation = await ConversationModel.findById(conversationId);
-      if (!conversation || conversation.status !== 'waiting') return;
+      console.log(`[socket] expert:join - conversation found: ${!!conversation}, status: ${conversation?.status}`);
+      if (!conversation || conversation.status !== 'waiting') {
+        console.log(`[socket] expert:join FAILED - conversation not found or not waiting`);
+        return;
+      }
 
       conversation.status = 'active';
       await conversation.save();
+      console.log(`[socket] expert:join - conversation status set to active`);
 
       socket.join(`conv_${conversationId}`);
+      console.log(`[socket] expert:join - socket joined room conv_${conversationId}, socket.id=${socket.id}`);
+
+      // Check room membership
+      const roomSockets = await io.in(`conv_${conversationId}`).fetchSockets();
+      console.log(`[socket] expert:join - room conv_${conversationId} has ${roomSockets.length} sockets: ${roomSockets.map(s => s.id).join(', ')}`);
 
       // Update expert workStatus to Busy (non-blocking)
       WorkModel.findOneAndUpdate(
         { email: socket.data.email },
         { workStatus: WorkStatus.Busy }
       ).catch(() => {});
-      
+
       // Populate expert info for the user
       const expert = await UserModel.findById(expertId);
       const expertData = expert
         ? { id: expertId, email: (expert as any).email, nickname: (expert as any).nickname }
         : { id: expertId };
 
-      // Notify user that expert joined
-      io.to(`conv_${conversationId}`).emit('conversation:started', {
+      // Notify user that expert joined - emit directly to each socket instead of using room broadcast
+      console.log(`[socket] expert:join - emitting conversation:started to room conv_${conversationId}`);
+      const eventData = {
         conversationId,
         expertId,
         expert: expertData,
+      };
+
+      // Emit to each socket in the room individually
+      roomSockets.forEach(s => {
+        console.log(`[socket] expert:join - emitting to socket ${s.id}`);
+        s.emit('conversation:started', eventData);
       });
+      console.log(`[socket] expert:join - conversation:started emitted to ${roomSockets.length} sockets`);
 
       // Remove from expert's waiting list
+      console.log(`[socket] expert:join - emitting expert:request_accepted to experts room`);
       io.to(`experts`).emit('expert:request_accepted', { conversationId });
+      console.log(`[socket] expert:join - COMPLETE`);
     });
 
     // Send message

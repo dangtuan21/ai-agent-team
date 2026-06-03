@@ -29,9 +29,12 @@ export default function ExpertChatPage({ activePage, onNavigate }: ExpertChatPag
 
   useEffect(() => {
     const handleConversationStarted = (data: any) => {
+      console.log('Expert received conversation:started:', data)
       setWaitingUsers(prev => {
         const found = prev.find(w => w.conversationId === data.conversationId)
+        console.log('Conversation found in waiting users:', !!found)
         if (found) {
+          console.log('Setting active conversation and updating UI')
           setActiveConversation(found)
           setWorkStatus(WorkStatus.Busy)
           setMessages([{
@@ -78,7 +81,10 @@ export default function ExpertChatPage({ activePage, onNavigate }: ExpertChatPag
   }, [token])
 
   const handleAcceptUser = (waitingUser: WaitingUser) => {
+    console.log('handleAcceptUser called with:', waitingUser)
+    console.log('Socket connected:', socketService.getSocket()?.connected)
     socketService.acceptConversation(waitingUser.conversationId)
+    console.log('Emitted expert:join event')
   }
 
   const handleEndConversation = () => {
