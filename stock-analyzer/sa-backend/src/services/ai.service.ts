@@ -7,7 +7,8 @@ export class AIService {
   async analyze(dto: AnalyzeDto): Promise<AnalyzeResponse> {
     try {
       const response = await axios.post(`${SA_AI_URL}/analyze`, {
-        query: dto.query
+        query: dto.query,
+        compression_enabled: dto.compression_enabled ?? true
       });
       return response.data;
     } catch (error: any) {

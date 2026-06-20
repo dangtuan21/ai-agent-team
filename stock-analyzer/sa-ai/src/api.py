@@ -106,6 +106,13 @@ async def _fetch_enrichments(symbol: str) -> dict:
 
 class AnalyzeRequest(BaseModel):
     query: str
+    compression_enabled: bool = True
+
+class CompressionMetrics(BaseModel):
+    total_original_tokens: int = 0
+    total_compressed_tokens: int = 0
+    total_savings_percent: float = 0
+    by_agent: dict = {}
 
 class AnalyzeResponse(BaseModel):
     symbol:         str
@@ -117,6 +124,7 @@ class AnalyzeResponse(BaseModel):
     fundamentals:   dict  | None = None
     news:           list  | None = None
     sentiment:      dict  | None = None
+    compression:    CompressionMetrics | None = None
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
@@ -149,9 +157,21 @@ async def analyze(req: AnalyzeRequest):
         raise HTTPException(status_code=400, detail="Query cannot be empty")
     try:
         from agents.orchestrator import run as orchestrate
-        symbol, recommendation = await orchestrate(req.query, verbose=False)
+        symbol, recommendation, metrics = await orchestrate(
+            req.query,
+            verbose=False,
+            compression_enabled=req.compression_enabled
+        )
         enrichments = await _fetch_enrichments(symbol)
-        return AnalyzeResponse(symbol=symbol, recommendation=recommendation, **enrichments)
+
+        compression_metrics = CompressionMetrics(**metrics) if metrics else None
+
+        return AnalyzeResponse(
+            symbol=symbol,
+            recommendation=recommendation,
+            compression=compression_metrics,
+            **enrichments
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

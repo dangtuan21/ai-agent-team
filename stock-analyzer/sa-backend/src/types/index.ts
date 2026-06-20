@@ -61,6 +61,14 @@ export interface WorkStatusDto {
 
 export interface AnalyzeDto {
   query: string;
+  compression_enabled?: boolean;
+}
+
+export interface CompressionMetrics {
+  total_original_tokens: number;
+  total_compressed_tokens: number;
+  total_savings_percent: number;
+  by_agent?: Record<string, number>;
 }
 
 export interface AnalyzeResponse {
@@ -78,4 +86,5 @@ export interface AnalyzeResponse {
     url: string;
   }>;
   sentiment: Record<string, any>;
+  compression?: CompressionMetrics;
 }

@@ -118,7 +118,7 @@ $SSH "docker compose ps" || true
 
 # Test key endpoints
 SA_BACKEND=$(curl -s -o /dev/null -w "%{http_code}" "http://$SERVER_IP:3040/docs" 2>/dev/null || echo "000")
-SA_AI=$(curl -s -o /dev/null -w "%{http_code}" "http://$SERVER_IP:7040/docs" 2>/dev/null || echo "000")
+SA_AI=$(curl -s -o /dev/null -w "%{http_code}" "http://$SERVER_IP:5040/docs" 2>/dev/null || echo "000")
 AM_BACKEND=$(curl -s -o /dev/null -w "%{http_code}" "http://$SERVER_IP:4040/health" 2>/dev/null || echo "000")
 SA_FRONTEND=$(curl -s -o /dev/null -w "%{http_code}" "http://$SERVER_IP:6040" 2>/dev/null || echo "000")
 AM_FRONTEND=$(curl -s -o /dev/null -w "%{http_code}" "http://$SERVER_IP:8040" 2>/dev/null || echo "000")
@@ -127,7 +127,7 @@ echo ""
 echo "Endpoint Health:"
 echo "  Stock Analyzer Frontend: http://$SERVER_IP:6040          → HTTP $SA_FRONTEND"
 echo "  Stock Analyzer Backend:  http://$SERVER_IP:3040/docs     → HTTP $SA_BACKEND"
-echo "  Stock Analyzer AI:       http://$SERVER_IP:7040/docs     → HTTP $SA_AI"
+echo "  Stock Analyzer AI:       http://$SERVER_IP:5040/docs     → HTTP $SA_AI"
 echo "  Agent Monitor Frontend:  http://$SERVER_IP:8040          → HTTP $AM_FRONTEND"
 echo "  Agent Monitor Backend:   http://$SERVER_IP:4040/health   → HTTP $AM_BACKEND"
 

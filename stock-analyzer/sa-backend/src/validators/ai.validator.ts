@@ -2,7 +2,8 @@ export const analyzeSchema = {
   type: 'object',
   required: ['query'],
   properties: {
-    query: { type: 'string', minLength: 1 }
+    query: { type: 'string', minLength: 1 },
+    compression_enabled: { type: 'boolean', default: true }
   }
 };
 

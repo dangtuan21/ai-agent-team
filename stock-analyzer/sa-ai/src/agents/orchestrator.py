@@ -3,11 +3,13 @@ import asyncio
 import os
 import re
 import uuid
+from datetime import datetime
 from core.model_router import get_client_and_model
 from core.mcp_client import MCPClient
 from core.logger import get_logger
 from core.status_tracker import AgentStatusTracker
 from agents.base import MEMORY_SERVER
+from compression.headroom_manager import HeadroomManager
 import agents.market_data  as market_data_agent
 import agents.technical    as technical_agent
 import agents.fundamental  as fundamental_agent
@@ -26,7 +28,7 @@ _KNOWN_TICKERS = re.compile(
     r'AMGN|GILD|REGN|VRTX|BIIB|BMY|TMO|ABT|MDT|SYK|BSX|ELV|CI|HUM|'
     r'T|VZ|TMUS|CMCSA|CHTR|NWSA|FOX|PARA|WBD|'
     r'WMT|TGT|COST|AMZN|LOW|DG|DLTR|KR|ACI|SFM|'
-    r'BA|LMT|RTX|NOC|GD|HII|TDG|'
+    r'BA|LMT|RTX|NOC|GD|HII|TDG|SPCE|SPCX|'
     r'GE|HON|MMM|CAT|DE|CMI|ETN|EMR|PH|ITW|'
     r'F|GM|STLA|TM|HMC|RIVN|LCID)\b',
     re.IGNORECASE,
@@ -87,6 +89,29 @@ async def _extract_symbol(query: str) -> str:
     return ticker
 
 
+async def _compress_results(
+    results: dict[str, str],
+    compression: HeadroomManager,
+    session_id: str
+) -> dict[str, str]:
+    """Compress agent outputs if compression is enabled."""
+    compressed_results = {}
+    for agent_name, output in results.items():
+        try:
+            # Compress text output directly
+            compressed_output = await compression.compress_agent_output(
+                agent_name=agent_name,
+                output=output,
+                session_id=session_id
+            )
+            compressed_results[agent_name] = compressed_output
+        except Exception as e:
+            log.warning(f"Failed to compress {agent_name}: {e}")
+            compressed_results[agent_name] = output
+
+    return compressed_results
+
+
 async def _synthesise(query: str, symbol: str, results: dict[str, str]) -> str:
     """Feed all agent results to the model for a final recommendation."""
     log.info("Synthesising results for %s", symbol)
@@ -132,10 +157,12 @@ async def _synthesise(query: str, symbol: str, results: dict[str, str]) -> str:
     return response.choices[0].message.content or ""
 
 
-async def run(query: str, verbose: bool = True) -> tuple[str, str]:
-    """Main entry point. Returns (symbol, recommendation)."""
+async def run(query: str, verbose: bool = True, compression_enabled: bool = True) -> tuple[str, str, dict]:
+    """Main entry point. Returns (symbol, recommendation, compression_metrics)."""
     session_id = str(uuid.uuid4())
-    log.info("Query received: %s | session_id=%s", query, session_id)
+    compression = HeadroomManager(enabled=compression_enabled)
+
+    log.info("Query received: %s | session_id=%s | compression=%s", query, session_id, compression_enabled)
     symbol = await _extract_symbol(query)
     log.info("Ticker identified: %s | session_id=%s", symbol, session_id)
 
@@ -177,12 +204,30 @@ async def run(query: str, verbose: bool = True) -> tuple[str, str]:
         name: result for name, result in zip(agent_names, raw_results)
     }
 
+    # Always estimate tokens, compress if enabled
+    if compression_enabled:
+        results = await _compress_results(results, compression, session_id)
+    else:
+        # Still estimate tokens for metrics, even without compression
+        for agent_name, output in results.items():
+            original_tokens = len(output) // 4
+            metric = {
+                'timestamp': datetime.now().isoformat(),
+                'session_id': session_id,
+                'agent': agent_name,
+                'original_tokens': original_tokens,
+                'compressed_tokens': original_tokens,
+                'savings_percent': 0
+            }
+            compression.metrics.append(metric)
+
     if verbose:
         print("\n[Orchestrator] Synthesising...\n")
 
     log.info("Synthesising results for %s | session_id=%s", symbol, session_id)
     recommendation = await _synthesise(query, symbol, results)
-    log.info("Recommendation ready for %s | session_id=%s", symbol, session_id)
+    log.info("Recommendation ready for %s | session_id=%s | compression_savings=%.1f%%",
+             symbol, session_id, compression.get_metrics().get('total_savings_percent', 0))
 
     # Persist to memory (best-effort)
     try:
@@ -196,4 +241,5 @@ async def run(query: str, verbose: bool = True) -> tuple[str, str]:
     except Exception as e:
         log.warning("Failed to save analysis to memory: %s", e)
 
-    return symbol, recommendation
+    metrics = compression.get_metrics()
+    return symbol, recommendation, metrics
