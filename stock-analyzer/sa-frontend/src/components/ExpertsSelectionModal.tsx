@@ -10,7 +10,8 @@ interface ExpertStatus {
   workStatus: string
   updatedAt: string
   tags?: string[]
-  pricingModes: {
+  // missing when the expert has not saved pricing settings yet
+  pricingModes?: {
     freeMode?: { enabled: boolean }
     hourlyRateMode?: { enabled: boolean; value?: number }
   }
@@ -42,8 +43,8 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
 
   const getPriceDisplay = (expert: ExpertStatus): string => {
     const modes = expert.pricingModes
-    const hasFree = modes.freeMode?.enabled === true
-    const hourlyMode = modes.hourlyRateMode
+    const hasFree = modes?.freeMode?.enabled === true
+    const hourlyMode = modes?.hourlyRateMode
     
     if (hasFree && hourlyMode?.enabled) {
       return `Free or $${hourlyMode.value}/hr`
@@ -73,10 +74,10 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
       setExpandedExpert(expert.email)
     }
     // Default to free mode if available, otherwise hourly mode or null
-    if (expert.pricingModes.freeMode?.enabled) {
+    if (expert.pricingModes?.freeMode?.enabled) {
       setSelectedPricingMode({ freeMode: true })
-    } else if (expert.pricingModes.hourlyRateMode?.enabled) {
-      setSelectedPricingMode({ hourlyRateMode: expert.pricingModes.hourlyRateMode.value })
+    } else if (expert.pricingModes?.hourlyRateMode?.enabled) {
+      setSelectedPricingMode({ hourlyRateMode: expert.pricingModes?.hourlyRateMode.value })
     } else {
       setSelectedPricingMode(null)
     }
@@ -188,9 +189,9 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
                 </div>
                 {expandedExpert === expert.email && (
                   <div className="px-4 py-3 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700" onClick={(e) => e.stopPropagation()}>
-                    {expert.pricingModes.freeMode?.enabled || expert.pricingModes.hourlyRateMode?.enabled ? (
+                    {expert.pricingModes?.freeMode?.enabled || expert.pricingModes?.hourlyRateMode?.enabled ? (
                       <div className="flex gap-4">
-                        {expert.pricingModes.freeMode?.enabled && (
+                        {expert.pricingModes?.freeMode?.enabled && (
                           <label
                             className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
                           >
@@ -203,11 +204,11 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
                               className="w-4 h-4 text-purple-600 focus:ring-purple-500"
                             />
                             <span className="text-sm text-gray-700 dark:text-gray-300">
-                              {getPricingModeLabel("freeMode", expert.pricingModes.freeMode)}
+                              {getPricingModeLabel("freeMode", expert.pricingModes?.freeMode)}
                             </span>
                           </label>
                         )}
-                        {expert.pricingModes.hourlyRateMode?.enabled && (
+                        {expert.pricingModes?.hourlyRateMode?.enabled && (
                           <label
                             className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
                           >
@@ -215,12 +216,12 @@ export default function ExpertsSelectionModal({ isOpen, onClose, onSelectExpert 
                               type="radio"
                               name={`pricing-${expert.email}`}
                               value="hourlyRateMode"
-                              checked={selectedPricingMode?.hourlyRateMode === expert.pricingModes.hourlyRateMode?.value}
-                              onChange={() => handlePricingModeSelect({ hourlyRateMode: expert.pricingModes.hourlyRateMode?.value })}
+                              checked={selectedPricingMode?.hourlyRateMode === expert.pricingModes?.hourlyRateMode?.value}
+                              onChange={() => handlePricingModeSelect({ hourlyRateMode: expert.pricingModes?.hourlyRateMode?.value })}
                               className="w-4 h-4 text-purple-600 focus:ring-purple-500"
                             />
                             <span className="text-sm text-gray-700 dark:text-gray-300">
-                              {getPricingModeLabel("hourlyRateMode", expert.pricingModes.hourlyRateMode)}
+                              {getPricingModeLabel("hourlyRateMode", expert.pricingModes?.hourlyRateMode)}
                             </span>
                           </label>
                         )}

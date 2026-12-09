@@ -49,6 +49,9 @@ export async function userRoutes(fastify: FastifyInstance) {
             userObj.nickname = settings.nickname;
           }
         }
+        // Experts who never saved settings have no pricing yet; send empty defaults
+        userObj.pricingModes = userObj.pricingModes || {};
+        userObj.tags = userObj.tags || [];
         userObj.workStatus = workMap.get(u.email) || 'Away';
         return userObj;
       });

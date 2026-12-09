@@ -24,6 +24,22 @@ export class StripeService {
     return this._stripe;
   }
 
+  /**
+   * Return a customer id that exists for the current API key. A saved id can be stale, e.g. created
+   * with a live key and now used with a test key (or deleted); in that case create a new customer.
+   */
+  async ensureCustomer(existingId: string | undefined, email: string, name?: string): Promise<string> {
+    if (existingId) {
+      try {
+        const customer = await this.stripe.customers.retrieve(existingId);
+        if (!(customer as any).deleted) return existingId;
+      } catch (error: any) {
+        if (error?.code !== 'resource_missing') throw error;
+      }
+    }
+    return this.createCustomer(email, name);
+  }
+
   async createCustomer(email: string, name?: string): Promise<string> {
     const customer = await this.stripe.customers.create({ email, name });
     return customer.id;

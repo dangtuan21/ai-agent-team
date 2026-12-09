@@ -20,10 +20,8 @@ export async function paymentRoutes(fastify: FastifyInstance) {
         return reply.status(404).send({ error: 'User not found' });
       }
 
-      let stripeCustomerId = (user as any).stripeCustomerId;
-
-      if (!stripeCustomerId) {
-        stripeCustomerId = await stripeService.createCustomer(user.email, user.nickname);
+      const stripeCustomerId = await stripeService.ensureCustomer((user as any).stripeCustomerId, user.email, (user as any).nickname);
+      if ((user as any).stripeCustomerId !== stripeCustomerId) {
         (user as any).stripeCustomerId = stripeCustomerId;
         await user.save();
       }

@@ -1,8 +1,9 @@
 #!/bin/bash
 # Run the whole stack locally WITHOUT Docker.
 #
-#   ./startall-nodocker.sh         start everything (Ctrl-C stops everything)
-#   ./startall-nodocker.sh stop    stop anything still running on the service ports (same as ./stopall.sh)
+#   ./startall.sh         start everything (Ctrl-C stops everything)
+#   ./startall.sh stop    stop anything still running on the service ports (same as ./stopall.sh)
+#   ./restartall.sh       stop, then start again
 #
 #   sa-ai        http://localhost:5040/docs   (Python, FastAPI)
 #   sa-backend   http://localhost:3040/docs   (Node, Fastify)

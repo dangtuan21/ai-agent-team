@@ -288,10 +288,11 @@ export function setupSocket(httpServer: HttpServer) {
           const stripeService = new StripeService();
           const amountCents = Math.round(conversation.pricingMode.hourlyRateMode * 100);
 
-          // Create stripe customer if needed
-          let customerId = (user as any)?.stripeCustomerId;
-          if (!customerId && user) {
-            customerId = await stripeService.createCustomer(user.email, user.nickname);
+          if (!user) throw new Error('User not found');
+
+          // Get a Stripe customer valid for the current key (replaces stale/other-mode ids)
+          const customerId = await stripeService.ensureCustomer((user as any).stripeCustomerId, user.email, (user as any).nickname);
+          if ((user as any).stripeCustomerId !== customerId) {
             (user as any).stripeCustomerId = customerId;
             await user.save();
           }
@@ -323,6 +324,11 @@ export function setupSocket(httpServer: HttpServer) {
 
         } catch (error: any) {
           console.error(`[socket] PaymentIntent creation failed:`, error.message);
+          // Let the user know instead of silently doing nothing
+          socket.emit('payment:error', {
+            conversationId,
+            message: 'Payment could not be started. Please try again later.'
+          });
           conversation.payment = {
             ...conversation.payment,
             status: 'failed',

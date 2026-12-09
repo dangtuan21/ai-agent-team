@@ -1,9 +1,9 @@
 #!/bin/bash
-# Stop everything started by startall-nodocker.sh (no Docker).
+# Stop everything started by startall.sh (no Docker).
 #
 #   ./stopall.sh
 #
-# 1. If startall-nodocker.sh is still running (PID in logs/.startall.pid), ask it to shut down;
+# 1. If startall.sh is still running (PID in logs/.startall.pid), ask it to shut down;
 #    it stops its own services.
 # 2. Stop anything still listening on the service ports; force-kill if it doesn't exit within 5s.
 
@@ -17,9 +17,9 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 PIDFILE="$ROOT/logs/.startall.pid"
 if [ -f "$PIDFILE" ]; then
   sup=$(cat "$PIDFILE")
-  # only signal it if that PID really is startall-nodocker.sh (PIDs can be reused)
-  if [ -n "$sup" ] && ps -p "$sup" -o command= 2>/dev/null | grep -q "startall-nodocker.sh"; then
-    echo "  stopping startall-nodocker.sh (PID $sup)"
+  # only signal it if that PID really is a shell running startall.sh (PIDs can be reused)
+  if [ -n "$sup" ] && ps -p "$sup" -o command= 2>/dev/null | grep -Eq '(^|[ /])startall\.sh( |$)'; then
+    echo "  stopping startall.sh (PID $sup)"
     kill -TERM "$sup" 2>/dev/null
     for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$sup" 2>/dev/null || break; sleep 1; done
   fi

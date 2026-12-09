@@ -132,6 +132,7 @@ function AppContent() {
   if (hasExistingSession) {
     return <UserChatPage
       initialQuery={undefined}
+      onLogin={handleLoginFromHome}
       activePage={getActiveUserPage()}
       onNavigate={handleUserNavigate}
     />

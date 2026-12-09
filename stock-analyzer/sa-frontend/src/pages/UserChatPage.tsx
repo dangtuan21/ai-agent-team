@@ -198,8 +198,17 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
       setShowPaymentSetup(true)
     }
 
+    const onPaymentError = (data: any) => {
+      setMessages(prev => [...prev, {
+        id: `system-${Date.now()}`,
+        chatterType: ChatterType.Expert,
+        text: data?.message || 'Payment could not be started. Please try again later.',
+      }])
+    }
+
     socketService.on('payment:setup_required', onPaymentSetupRequired)
     socketService.on('payment:required', onPaymentRequired)
+    socketService.on('payment:error', onPaymentError)
 
     return () => {
       socketService.off('conversation:started', onConversationStarted)
@@ -207,6 +216,7 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
       socketService.off('conversation:ended', onConversationEnded)
       socketService.off('payment:setup_required', onPaymentSetupRequired)
       socketService.off('payment:required', onPaymentRequired)
+      socketService.off('payment:error', onPaymentError)
     }
   }, [isAuthenticated, token])
 
