@@ -22,7 +22,7 @@ export async function aiRoutes(fastify: FastifyInstance) {
   fastify.get('/api/price-history', async (request, reply) => {
     try {
       const { symbol, period } = request.query as { symbol: string; period: string };
-      const aiUrl = process.env.SA_AI_URL || 'http://localhost:7040';
+      const aiUrl = process.env.SA_AI_URL || 'http://localhost:5040';
       const res = await fetch(`${aiUrl}/api/price-history?symbol=${encodeURIComponent(symbol)}&period=${encodeURIComponent(period)}`);
       if (!res.ok) {
         return reply.status(res.status).send({ detail: res.statusText });
@@ -36,7 +36,7 @@ export async function aiRoutes(fastify: FastifyInstance) {
 
   fastify.get('/api/history', async (request, reply) => {
     try {
-      const aiUrl = process.env.SA_AI_URL || 'http://localhost:7040';
+      const aiUrl = process.env.SA_AI_URL || 'http://localhost:5040';
       const res = await fetch(`${aiUrl}/api/history`);
       if (!res.ok) {
         return reply.status(res.status).send({ detail: res.statusText });
@@ -50,7 +50,7 @@ export async function aiRoutes(fastify: FastifyInstance) {
 
   fastify.get('/api/watchlist', async (request, reply) => {
     try {
-      const aiUrl = process.env.SA_AI_URL || 'http://localhost:7040';
+      const aiUrl = process.env.SA_AI_URL || 'http://localhost:5040';
       const res = await fetch(`${aiUrl}/api/watchlist`);
       if (!res.ok) {
         return reply.status(res.status).send({ detail: res.statusText });

@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { AnalyzeDto, AnalyzeResponse } from '../types';
 
-const SA_AI_URL = process.env.SA_AI_URL || 'http://localhost:7040';
+const SA_AI_URL = process.env.SA_AI_URL || 'http://localhost:5040';
 
 export class AIService {
   async analyze(dto: AnalyzeDto): Promise<AnalyzeResponse> {

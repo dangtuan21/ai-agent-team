@@ -46,6 +46,26 @@ export class LogParser {
   }
 
   /**
+   * Read the time written in the log line ("YYYY-MM-DD HH:MM:SS" or just "HH:MM:SS").
+   * Time-only lines are assumed to be from today (or yesterday if that would put them in the future).
+   * Falls back to "now" when the line has no recognisable time.
+   */
+  private extractTimestamp(line: string): string {
+    const m = line.match(/(?:(\d{4})-(\d{2})-(\d{2})[ T])?(\d{2}):(\d{2}):(\d{2})(?:[.,](\d{1,3}))? \[/);
+    if (!m) return new Date().toISOString();
+    const [, y, mo, d, h, mi, sec, ms] = m;
+    let date: Date;
+    if (y) {
+      date = new Date(+y, +mo - 1, +d, +h, +mi, +sec, ms ? +ms.padEnd(3, '0') : 0);
+    } else {
+      const now = new Date();
+      date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +h, +mi, +sec);
+      if (date.getTime() - now.getTime() > 5 * 60 * 1000) date.setDate(date.getDate() - 1);
+    }
+    return isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+  }
+
+  /**
    * Parse log line using regex patterns
    */
   private parseWithRegex(line: string, team?: string): LogEntry | null {
@@ -70,10 +90,15 @@ export class LogParser {
 
           // Extract status if pattern has status group
           if (patternConfig.statusGroup !== undefined && match[patternConfig.statusGroup]) {
-            const statusText = match[patternConfig.statusGroup].toLowerCase();
-            // Use status mapping if provided
-            if (patternConfig.statusMapping && patternConfig.statusMapping[statusText]) {
-              status = patternConfig.statusMapping[statusText] as any;
+            const rawStatus = match[patternConfig.statusGroup];
+            const statusText = rawStatus.toLowerCase();
+            // Use status mapping if provided (keys matched case-insensitively, e.g. "Spawning" or "spawning")
+            const mapping = patternConfig.statusMapping;
+            const mappedKey = mapping
+              ? Object.keys(mapping).find(k => k.toLowerCase() === statusText)
+              : undefined;
+            if (mapping && mappedKey) {
+              status = mapping[mappedKey] as any;
             } else {
               status = statusText as any;
             }
@@ -112,7 +137,7 @@ export class LogParser {
     // For regex parsing, we may not have all fields
     // Return partial log entry
     const entry: LogEntry = {
-      timestamp: new Date().toISOString(),
+      timestamp: this.extractTimestamp(line),
       level: 'INFO',
       team: team || 'unknown',
       session_id: session_id || undefined, // Don't use default "unknown"

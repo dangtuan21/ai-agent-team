@@ -53,7 +53,7 @@ async def run_agent(
         if not response.choices:
             raise RuntimeError(f"OpenRouter returned no choices. Full response: {response}")
 
-        log.debug("Token usage | input=%s output=%s | session_id=%s agent=%s",
+        log.info("Token usage | input=%s output=%s | session_id=%s agent=%s",
                   getattr(response.usage, 'prompt_tokens', 0),
                   getattr(response.usage, 'completion_tokens', 0),
                   session_id,

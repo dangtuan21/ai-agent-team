@@ -140,7 +140,8 @@ async def price_history(symbol: str, period: str = "3mo"):
         candles = []
         for r in raw:
             candles.append({
-                "time": str(r.get("Date", r.get("time", ""))).split("T")[0] if r.get("Date") or r.get("time") else "",
+                # yfinance dates serialise as "2026-09-08 00:00:00-04:00"; the chart needs "YYYY-MM-DD"
+                "time": str(r.get("Date", r.get("time", "")))[:10] if r.get("Date") or r.get("time") else "",
                 "open": r.get("Open", r.get("open", 0)),
                 "high": r.get("High", r.get("high", 0)),
                 "low": r.get("Low", r.get("low", 0)),

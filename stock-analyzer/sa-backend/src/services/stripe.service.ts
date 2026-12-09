@@ -1,14 +1,27 @@
 import Stripe from 'stripe';
 
 export class StripeService {
-  private stripe: Stripe.Stripe;
+  private _stripe: Stripe.Stripe | null;
   private platformFeePercent: number;
 
   constructor() {
-    this.stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-      apiVersion: '2025-03-31.basil' as any,
-    });
+    const key = process.env.STRIPE_SECRET_KEY;
+    // Stripe is optional: without a key the server still starts, and only payment calls fail.
+    this._stripe = key
+      ? new Stripe(key, { apiVersion: '2025-03-31.basil' as any })
+      : null;
     this.platformFeePercent = parseInt(process.env.PLATFORM_FEE_PERCENT || '20');
+  }
+
+  static isConfigured(): boolean {
+    return !!process.env.STRIPE_SECRET_KEY;
+  }
+
+  private get stripe(): Stripe.Stripe {
+    if (!this._stripe) {
+      throw new Error('Stripe is not configured: set STRIPE_SECRET_KEY in sa-backend/.env');
+    }
+    return this._stripe;
   }
 
   async createCustomer(email: string, name?: string): Promise<string> {

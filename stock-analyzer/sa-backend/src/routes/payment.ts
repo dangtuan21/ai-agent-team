@@ -4,6 +4,9 @@ import { UserModel } from '../schemas/user.schema';
 
 export async function paymentRoutes(fastify: FastifyInstance) {
   const stripeService = new StripeService();
+  if (!StripeService.isConfigured()) {
+    fastify.log.warn('STRIPE_SECRET_KEY not set - payment endpoints will return errors until it is added');
+  }
 
   // Setup payment method for user (returns client secret for Stripe Elements)
   fastify.post('/api/payment/setup', {

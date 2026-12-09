@@ -1,6 +1,7 @@
 """MongoDB client helper for sa-ai."""
 import os
 import urllib.parse
+import certifi
 from motor.motor_asyncio import AsyncIOMotorClient
 from dotenv import load_dotenv
 
@@ -51,7 +52,12 @@ async def get_client() -> AsyncIOMotorClient:
     """Get or create MongoDB client."""
     global _client
     if _client is None:
-        _client = AsyncIOMotorClient(MONGODB_URL)
+        kwargs = {}
+        # Atlas (mongodb+srv) uses TLS; point it at certifi's CA bundle so it works even when
+        # the Python install has no system root certificates (e.g. python.org macOS installer).
+        if MONGODB_URL.startswith("mongodb+srv://") or "tls=true" in MONGODB_URL.lower():
+            kwargs["tlsCAFile"] = certifi.where()
+        _client = AsyncIOMotorClient(MONGODB_URL, **kwargs)
     return _client
 
 

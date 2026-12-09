@@ -4,6 +4,7 @@ import sys
 import logging
 import os
 import requests
+from datetime import datetime, timezone
 import yfinance as yf
 from mcp.server.fastmcp import FastMCP
 
@@ -30,6 +31,35 @@ def _score(text: str) -> float:
     words = set(text.lower().split())
     score = len(words & _POSITIVE) - len(words & _NEGATIVE)
     return max(-1.0, min(1.0, score / 4))
+
+
+def _yf_articles(symbol: str, limit: int) -> list[dict]:
+    """Recent Yahoo Finance headlines as {title, source, published, url, summary}.
+
+    yfinance >= 0.2.48 nests each article under "content" ({"id", "content": {...}});
+    older versions returned flat dicts. Both shapes are handled.
+    """
+    articles = []
+    for n in yf.Ticker(symbol).news or []:
+        c = n.get("content") or n
+        title = (c.get("title") or "").strip()
+        if not title:
+            continue
+        provider = c.get("provider")
+        source = (provider.get("displayName") if isinstance(provider, dict) else None) or n.get("publisher") or ""
+        url = ((c.get("canonicalUrl") or {}).get("url")
+               or (c.get("clickThroughUrl") or {}).get("url")
+               or n.get("link") or "")
+        published = c.get("pubDate") or c.get("displayTime") or ""
+        if not published and n.get("providerPublishTime"):
+            published = datetime.fromtimestamp(n["providerPublishTime"], tz=timezone.utc).isoformat()
+        articles.append({
+            "title": title, "source": source, "published": str(published), "url": url,
+            "summary": c.get("summary") or c.get("description") or "",
+        })
+        if len(articles) >= limit:
+            break
+    return articles
 
 
 @mcp.tool()
@@ -60,13 +90,10 @@ def get_news(symbol: str, max_articles: int = 10) -> str:
             log.warning("get_news NewsAPI error=%s | falling back to yfinance", e)
 
     if not articles:
-        raw = yf.Ticker(symbol).news or []
         articles = [
-            {"title": n.get("title", ""), "source": n.get("publisher", ""),
-             "published": str(n.get("providerPublishTime", "")), "url": n.get("link", "")}
-            for n in raw
-            if n.get("title", "").isascii()
-        ][:max_articles]
+            {k: a[k] for k in ("title", "source", "published", "url")}
+            for a in _yf_articles(symbol, max_articles)
+        ]
         log.debug("get_news yfinance fallback | symbol=%s count=%d", symbol, len(articles))
 
     return json.dumps({
@@ -82,12 +109,12 @@ def get_sentiment_score(symbol: str) -> str:
     """Calculate aggregate sentiment score from recent headlines (-1 to +1)."""
     log.debug("get_sentiment_score | symbol=%s", symbol)
     try:
-        raw = yf.Ticker(symbol).news or []
+        raw = _yf_articles(symbol, 20)
         if not raw:
             log.warning("get_sentiment_score | no news found for %s", symbol)
             return json.dumps({"symbol": symbol.upper(), "sentiment": 0.0,
                                "signal": "neutral", "articles_analyzed": 0})
-        scores = [_score(n.get("title", "") + " " + n.get("summary", "")) for n in raw[:20]]
+        scores = [_score(a["title"] + " " + a["summary"]) for a in raw]
         avg = round(sum(scores) / len(scores), 3)
         signal = "bullish" if avg > 0.1 else "bearish" if avg < -0.1 else "neutral"
         log.debug("get_sentiment_score OK | symbol=%s score=%s signal=%s articles=%d",

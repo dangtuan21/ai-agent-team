@@ -163,6 +163,14 @@ function FundamentalTab({ analysis }: { analysis: Analysis | null }) {
   )
 }
 
+function formatPublished(p: string): string {
+  // ISO dates ("2026-12-08T20:15:00Z") or epoch seconds -> "Dec 8, 3:15 PM"; anything else shown as-is
+  const d = /^\d{9,11}$/.test(p) ? new Date(+p * 1000) : new Date(p)
+  return isNaN(d.getTime())
+    ? p
+    : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+}
+
 function NewsTab({ analysis }: { analysis: Analysis | null }) {
   const articles = analysis?.news
   if (!articles || articles.length === 0)
@@ -180,7 +188,7 @@ function NewsTab({ analysis }: { analysis: Analysis | null }) {
             <p className="text-xs font-medium text-gray-800 dark:text-gray-200 leading-snug">{a.title}</p>
           )}
           <p className="text-xs text-gray-400 dark:text-gray-600 mt-0.5">
-            {a.source}{a.published ? ` · ${a.published}` : ""}
+            {a.source}{a.published ? ` · ${formatPublished(a.published)}` : ""}
           </p>
         </div>
       ))}

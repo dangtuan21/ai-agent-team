@@ -5,6 +5,7 @@ import sys
 
 _FMT = "%(asctime)s [%(levelname)s] %(name)s — %(message)s"
 _DATE = "%H:%M:%S"
+_FILE_DATE = "%Y-%m-%d %H:%M:%S"  # full date in the log file so the Agent Monitor gets real timestamps
 
 _file_handler: logging.FileHandler | None = None
 
@@ -18,7 +19,7 @@ def _get_file_handler() -> logging.FileHandler | None:
         return None
     os.makedirs(os.path.dirname(os.path.abspath(log_file)), exist_ok=True)
     _file_handler = logging.FileHandler(log_file, encoding="utf-8")
-    _file_handler.setFormatter(logging.Formatter(_FMT, datefmt=_DATE))
+    _file_handler.setFormatter(logging.Formatter(_FMT, datefmt=_FILE_DATE))
     return _file_handler
 
 

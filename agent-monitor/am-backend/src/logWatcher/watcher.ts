@@ -9,6 +9,10 @@ export class LogWatcher {
   private parser: LogParser;
   private logDirs: string[];
   private handlers: LogEntryHandler[] = [];
+  // Bytes already processed per file, so each change only processes newly appended lines
+  private offsets = new Map<string, number>();
+  private partial = new Map<string, string>();
+  private reading = new Set<string>();
 
   constructor(logDirs: string[], patterns: LogPattern[] = [], private team?: string) {
     this.logDirs = logDirs;
@@ -31,6 +35,9 @@ export class LogWatcher {
       persistent: true,
       ignoreInitial: false, // Process existing files
       followSymlinks: true,
+      // fs events are unreliable for appended log files (esp. macOS); poll instead
+      usePolling: true,
+      interval: 500,
     });
 
     this.watcher
@@ -85,23 +92,45 @@ export class LogWatcher {
    * Handle file changes
    */
   private async handleFile(path: string): Promise<void> {
+    if (this.reading.has(path)) return; // a read of this file is already in progress
+    this.reading.add(path);
     try {
       const fs = await import('fs');
-      const content = fs.readFileSync(path, 'utf-8');
-      const lines = content.split('\n');
+      const size = fs.statSync(path).size;
+      let offset = this.offsets.get(path) ?? 0;
+      if (size < offset) {
+        // File was truncated or replaced: start over
+        offset = 0;
+        this.partial.delete(path);
+      }
+      if (size === offset) return;
 
-      let processedCount = 0;
+      const fd = fs.openSync(path, 'r');
+      const buf = Buffer.alloc(size - offset);
+      try {
+        fs.readSync(fd, buf, 0, buf.length, offset);
+      } finally {
+        fs.closeSync(fd);
+      }
+      this.offsets.set(path, size);
+
+      const text = (this.partial.get(path) ?? '') + buf.toString('utf-8');
+      const lines = text.split('\n');
+      // Keep an incomplete last line until the rest of it is written
+      this.partial.set(path, lines.pop() ?? '');
+
       for (const line of lines) {
         if (line.trim()) {
           const entry = this.parser.parse(line, this.team);
           if (entry) {
-            processedCount++;
             this.notifyHandlers(entry);
           }
         }
       }
     } catch (error) {
       console.error(`Error reading log file ${path}:`, error);
+    } finally {
+      this.reading.delete(path);
     }
   }
 

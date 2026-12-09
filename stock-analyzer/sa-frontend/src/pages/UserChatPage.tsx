@@ -240,7 +240,7 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
     }
   }
 
-  async function runAnalysis(query: string, aiMessageId: string) {
+  async function runAnalysis(query: string, aiMessageId: string, sessionId: string) {
     setIsLoading(true)
     try {
       const res = await fetch(`${API_BASE}/api/ai/analyze`, {
@@ -256,7 +256,7 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
           : raw
         setMessages(prev => {
           const updated = prev.map(m => m.id === aiMessageId ? { ...m, text, loading: false } : m)
-          if (currentSessionId) updateSession(currentSessionId, updated)
+          updateSession(sessionId, updated)
           return updated
         })
         return
@@ -270,7 +270,7 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
             ? { ...m, text: `${symbol} - Recommendation: ${extractSummary(recommendation)}`, loading: false }
             : m
         )
-        if (currentSessionId) updateSession(currentSessionId, updated)
+        updateSession(sessionId, updated)
         return updated
       })
       setAnalyses(prev => ({
@@ -284,7 +284,7 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
       const text = e instanceof Error ? e.message : "Network error — is the sa-ai server running?"
       setMessages(prev => {
         const updated = prev.map(m => m.id === aiMessageId ? { ...m, text, loading: false } : m)
-        if (currentSessionId) updateSession(currentSessionId, updated)
+        updateSession(sessionId, updated)
         return updated
       })
     } finally {
@@ -304,9 +304,7 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
     }
 
     // AI analysis mode
-    if (!currentSessionId) {
-      createSession()
-    }
+    const sessionId = currentSessionId ?? createSession().id
 
     const aiId = `ai-${Date.now()}`
     const newMessages: Message[] = [
@@ -317,11 +315,9 @@ export default function UserChatPage({ initialQuery, onLogin, activePage, onNavi
     setMessages(newMessages)
     setChatInput("")
 
-    if (currentSessionId) {
-      updateSession(currentSessionId, newMessages)
-    }
+    updateSession(sessionId, newMessages)
 
-    runAnalysis(q, aiId)
+    runAnalysis(q, aiId, sessionId)
   }
 
   const suggestions = getSuggestions(selectedSymbol, symbolOrder)

@@ -45,8 +45,19 @@ export default function CandlestickChart({ candles }: Props) {
       wickDownColor:   "#ef4444",
     })
 
-    series.setData(candles)
-    chart.timeScale().fitContent()
+    // Normalise times to YYYY-MM-DD, drop bad rows, sort and de-duplicate (lightweight-charts requires
+    // strictly ascending times and throws otherwise, which would unmount the whole React tree).
+    const seen = new Set<string>()
+    const clean = candles
+      .map(c => ({ ...c, time: String(c.time).slice(0, 10) }))
+      .filter(c => /^\d{4}-\d{2}-\d{2}$/.test(c.time) && !seen.has(c.time) && seen.add(c.time))
+      .sort((a, b) => (a.time < b.time ? -1 : 1))
+    try {
+      series.setData(clean as any)
+      chart.timeScale().fitContent()
+    } catch (e) {
+      console.warn("CandlestickChart: could not render price history", e)
+    }
 
     const ro = new ResizeObserver(() => {
       if (containerRef.current) {

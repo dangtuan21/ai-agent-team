@@ -64,8 +64,11 @@ export function useChatHistory() {
       userEmail: undefined // Placeholder for future auth
     }
     
-    const updatedSessions = [newSession, ...sessions]
-    saveSessions(updatedSessions)
+    setSessions(prev => {
+      const updated = [newSession, ...prev]
+      localStorage.setItem(SESSIONS_KEY, JSON.stringify(updated))
+      return updated
+    })
     setCurrentSessionId(newSession.id)
     localStorage.setItem(CURRENT_SESSION_ID_KEY, newSession.id)
     
@@ -73,12 +76,16 @@ export function useChatHistory() {
   }
 
   const updateSession = (sessionId: string, messages: Message[]) => {
-    const updatedSessions = sessions.map(session => 
-      session.id === sessionId 
-        ? { ...session, messages, timestamp: Date.now() }
-        : session
-    )
-    saveSessions(updatedSessions)
+    // Functional update: callers (e.g. async analysis callbacks) may hold a stale `sessions` closure
+    setSessions(prev => {
+      const updated = prev.map(session =>
+        session.id === sessionId
+          ? { ...session, messages, timestamp: Date.now() }
+          : session
+      )
+      localStorage.setItem(SESSIONS_KEY, JSON.stringify(updated))
+      return updated
+    })
   }
 
   const deleteSession = (sessionId: string) => {
